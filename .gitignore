@@ -26,6 +26,8 @@ mygo_windows_*.syso
 /build12/
 /build13/
 /build14/
+readme.md
+
 
 # Local Cloudflare Workers state for the website.
 website/.wrangler/
