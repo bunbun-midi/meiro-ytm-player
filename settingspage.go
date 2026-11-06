@@ -478,6 +478,26 @@ func (a *app) chooseOutputDevice(id string) {
 	a.saveSettings()
 }
 
+func (a *app) meterHue(c *ui.Context, name string, chroma, tone float64, field *string) {
+	sc := m3.Of(c).Scheme
+	colour := meterColor(*field, 0, chroma, tone)
+	ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+		ui.Box(c).Width(18).Height(18).Radius(4).Background(colour).Shrink(0)
+		m3.Text(c, m3.LabelLarge, name).TextColor(sc.OnSurfaceVariant).Width(92).Shrink(0)
+		hue, _ := m3.HueOf(colour)
+		value := hue
+		key := strings.ToLower(strings.ReplaceAll(name, " ", "-"))
+		slider := m3.Slider(c, &value, 0, 360, m3.SliderSpec{Label: name + " hue", Thickness: 16, Hue: true, Key: key})
+		if slider.Changed() {
+			next := settings.MeterColor(value, chroma, tone)
+			if next != *field {
+				*field = next
+				a.saveSettings()
+			}
+		}
+	})
+}
+
 func (a *app) applyOutputDevice() {
 	if err := a.player.UseOutputDevice(a.settings.OutputDevice); err != nil {
 		log.Printf("output device: %v", err)
@@ -511,6 +531,10 @@ func (a *app) soundCard(c *ui.Context) {
 				a.saveSettings()
 			}
 		})
+		settingLabel(c, "Level meter", "The colours of the peak meter, from the quiet end to the loudest peak.")
+		a.meterHue(c, "Meter low", settings.MeterLowChroma, settings.MeterLowTone, &a.settings.MeterLow)
+		a.meterHue(c, "Meter mid", settings.MeterMidChroma, settings.MeterMidTone, &a.settings.MeterMid)
+		a.meterHue(c, "Meter high", settings.MeterHighChroma, settings.MeterHighTone, &a.settings.MeterHigh)
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
 			settingLabel(c, "Download folder", "Songs saved from the player and from a song's menu go here, named Artist - Song.").Grow(1).MinWidth(0)
 			folder := a.downloads.dir

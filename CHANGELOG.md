@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **See the notes in the sound.** Under the spectrum, the playback panel names the bass, the middle and the high note. Each one shows the interval from a root you choose, such as +7 / -5 and 5th, the frequency, and how many cents sharp or flat it is from A440. Drag the note name up or down to set that root. A one-octave keyboard marks the three notes.
 - **A waveform to seek on.** The button to the left of Mute opens a wide panel. Drag its title to move it. The wheel zooms the wave under the pointer, and a click seeks there. Hovering shows where that click would land: the bar and beat, as the first two numbers of a bars.beats display, and how far that is from the current position.
 - **Fade a seek.** Settings → Sound → Fade seeks fades the audio out and back in over a few milliseconds. Off, a seek cuts at the zero crossings nearest the current time and the place it lands.
 - **Save a playlist on this computer.** Playlists, under Library, lists them. Right-click the queue beside the rail and choose All To Playlist to name that queue, or Song to Playlist and type a name to add the song. On Playlists, click a playlist to open or close it, and right-click it to choose Add Next, Add to Queue or Replace List. A playlist can be removed from that page.
@@ -32,6 +33,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **The level meter follows the sound.** It sits to the left of the spectrum, rises with the peak and holds it long enough to see. It fades from purple at the quiet end to blue-green in the middle and light green at the peaks. Settings → Sound sets those three colours.
 - **The navigation rail stays compact.** Its menu button opens the queue beside it, on Home, Search, Explore, Library, Playlists and Downloads. Each row is the artist, the title, the length and the album, and the queue's right edge sets how wide it is.
 - **The speed slider uses Bungee.** Settings → Sound → Time stretch can switch it to the phase vocoder or to overlap-add, and the change applies while a track is playing.
 - **Playback speed is a slider.** It runs from 0.05× to 1.8× in steps of 0.001, in the player bar, the full player and the tray's mini player. Dragging the speed or the pitch changes the sound straight away, and the track keeps playing through it. Dragging the speed slider past either end keeps changing the speed at the same rate, down to 0.01× or up to 4×. The pitch stays put when only the speed moves. Songs and podcasts still remember their own speed.

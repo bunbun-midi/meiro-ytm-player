@@ -59,14 +59,24 @@ func (a *app) secondVoice(c *ui.Context, key string, pitch float64) {
 		m3.Text(c, m3.BodySmall, caption).Grow(1).TextColor(sc.OnSurfaceVariant)
 	})
 	a.spectrumMeter(c)
+	a.noteReadout(c, a.player.Levels())
 	a.compressorControls(c, key)
 }
 
 func (a *app) spectrumMeter(c *ui.Context) {
 	sc := m3.Of(c).Scheme
 	level := a.player.Levels()
+	low, mid, high := a.meterPalette()
 	ui.Row(c).Height(48).Gap(8).AlignItems(ui.Stretch).Children(func() {
-		ui.Box(c).Grow(1).Height(48).Radius(m3.ExtraSmall).Clip().Background(sc.SurfaceContainerHighest).Label("Spectrum").
+		ui.Box(c).Width(24).Height(48).Shrink(0).Radius(m3.ExtraSmall).Clip().
+			Background(sc.SurfaceContainerHighest).Border(1, sc.OutlineVariant).Label("Level").
+			Draw(func(p *ui.Painter, r ui.Rect) {
+				p.AnimationFrameRate(60)
+				drawMeter(p, r, 0, level.Left, low, mid, high, sc.SurfaceContainerHighest)
+				drawMeter(p, r, 1, level.Right, low, mid, high, sc.SurfaceContainerHighest)
+			})
+		ui.Box(c).Grow(1).Height(48).Radius(m3.ExtraSmall).Clip().
+			Background(sc.SurfaceContainerHighest).Border(1, sc.OutlineVariant).Label("Spectrum").
 			Draw(func(p *ui.Painter, r ui.Rect) {
 				p.AnimationFrameRate(30)
 				n := len(level.Bands)
@@ -83,20 +93,44 @@ func (a *app) spectrumMeter(c *ui.Context) {
 					p.Fill(ui.Rect{X: r.X + float32(i)*(w+gap), Y: r.Y + r.H - h, W: w, H: h}, sc.Primary, 1)
 				}
 			})
-		ui.Box(c).Width(18).Height(48).Radius(m3.ExtraSmall).Clip().Background(sc.SurfaceContainerHighest).Label("Level").
-			Draw(func(p *ui.Painter, r ui.Rect) {
-				p.AnimationFrameRate(30)
-				drawMeter(p, r, 0, level.Left, sc.Primary)
-				drawMeter(p, r, 1, level.Right, sc.Primary)
-			})
 	})
 }
 
-func drawMeter(p *ui.Painter, r ui.Rect, channel int, level float32, colour ui.Color) {
-	w := float32(6)
-	x := r.X + 3 + float32(channel)*(w+2)
-	h := max(float32(level)*r.H, 1)
-	p.Fill(ui.Rect{X: x, Y: r.Y + r.H - h, W: w, H: h}, colour, 1)
+// drawMeter paints one channel from the quiet colour at the bottom to the
+// peak colour at the top. The colour at a height stays put as the level moves.
+func drawMeter(p *ui.Painter, r ui.Rect, channel int, level float32, low, mid, high, track ui.Color) {
+	if level <= 0 {
+		return
+	}
+	const (
+		w   float32 = 7
+		gap float32 = 3
+	)
+	x := r.X + (r.W-(w*2+gap))/2 + float32(channel)*(w+gap)
+	bar := ui.Rect{X: x, Y: r.Y + 3, W: w, H: r.H - 6}
+	if bar.H < 4 {
+		return
+	}
+	half := bar.H / 2
+	p.FillGradient(ui.Rect{X: bar.X, Y: bar.Y + half, W: bar.W, H: bar.H - half}, ui.LinearGradient{From: low, To: mid, Angle: 0, Oklab: true}, 2)
+	p.FillGradient(ui.Rect{X: bar.X, Y: bar.Y, W: bar.W, H: half}, ui.LinearGradient{From: mid, To: high, Angle: 0, Oklab: true}, 2)
+	if level < 1 {
+		p.Fill(ui.Rect{X: bar.X - 1, Y: bar.Y, W: bar.W + 2, H: (1 - level) * bar.H}, track, 0)
+	}
+}
+
+func (a *app) meterPalette() (low, mid, high ui.Color) {
+	return meterColor(a.settings.MeterLow, settings.MeterLowHue, settings.MeterLowChroma, settings.MeterLowTone),
+		meterColor(a.settings.MeterMid, settings.MeterMidHue, settings.MeterMidChroma, settings.MeterMidTone),
+		meterColor(a.settings.MeterHigh, settings.MeterHighHue, settings.MeterHighChroma, settings.MeterHighTone)
+}
+
+func meterColor(hex string, hue, chroma, tone float64) ui.Color {
+	if c, ok := settings.ParseSeed(hex); ok {
+		return c
+	}
+	c, _ := settings.ParseSeed(settings.MeterColor(hue, chroma, tone))
+	return c
 }
 
 func (a *app) compressorControls(c *ui.Context, key string) {

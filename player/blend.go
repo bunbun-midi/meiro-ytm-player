@@ -34,11 +34,12 @@ type Compressor struct {
 }
 
 // Level is a snapshot of the sound after the limiter: the loudest recent
-// sample on each channel, from 0 to 1, and 32 spectrum bands in the same
-// range.
+// sample on each channel, from 0 to 1, 32 spectrum bands in the same range,
+// and the bass, middle and high notes heard in the latest stretch.
 type Level struct {
 	Left, Right float32
 	Bands       [spectrumBands]float32
+	Tones       Tones
 }
 
 const spectrumBands = 32
@@ -574,39 +575,80 @@ type meters struct {
 	blockR float64
 	heldL  float64
 	heldR  float64
+	holdL  int
+	holdR  int
+	levelN int
 	held   [spectrumBands]float64
+	bands  [spectrumBands]float32
+
+	ring      [pitchN]float64
+	ringAt    int
+	heard     int
+	since     int
+	hpX, hpY  float64
+	pitchSpec [pitchN]complex128
+	tones     Tones
+	missB     int
+	missM     int
+	missH     int
 }
 
-const fftSize = 256
+const (
+	fftSize = 256
+	// levelHop is how often the peak meter publishes, about a millisecond.
+	levelHop = 48
+	// levelHold is how long a new peak stays up so a frame can show it.
+	levelHold = sampleRate / 25
+)
 
 func newMeters() *meters { return &meters{} }
 
 func (m *meters) sample(left, right float64) {
-	m.buf[m.fill] = (left + right) / 2
+	mono := (left + right) / 2
+	m.buf[m.fill] = mono
 	m.fill++
+	m.pushPitch(mono)
 	if a := math.Abs(left); a > m.blockL {
 		m.blockL = a
 	}
 	if a := math.Abs(right); a > m.blockR {
 		m.blockR = a
 	}
+	m.levelN++
+	if m.levelN >= levelHop {
+		m.levelN = 0
+		m.heldL = m.rise(m.heldL, &m.holdL, m.blockL)
+		m.heldR = m.rise(m.heldR, &m.holdR, m.blockR)
+		m.blockL, m.blockR = 0, 0
+		m.snapshot()
+	}
 	if m.fill < fftSize {
 		return
 	}
 	m.fill = 0
-	m.publish()
+	m.analyzeSpectrum()
+	m.snapshot()
 }
 
-func (m *meters) publish() {
-	m.heldL = followPeak(m.heldL, m.blockL)
-	m.heldR = followPeak(m.heldR, m.blockR)
-	m.blockL, m.blockR = 0, 0
+// rise takes a louder peak at once, holds it, then lets it fall.
+func (m *meters) rise(held float64, hold *int, next float64) float64 {
+	if next >= held {
+		*hold = levelHold
+		return next
+	}
+	if *hold > 0 {
+		*hold -= levelHop
+		return held
+	}
+	return held*0.90 + next*0.10
+}
+
+func (m *meters) analyzeSpectrum() {
 	for i := range m.spec {
 		w := 0.5 - 0.5*math.Cos(2*math.Pi*float64(i)/fftSize)
 		m.spec[i] = complex(m.buf[i]*w, 0)
 	}
 	fft(m.spec[:], false)
-	var bands [spectrumBands]float32
 	// Bins 1 through 128, four bins to a band. A full-scale cosine lands
 	// near N/2, which the division brings back to about 1.
 	for band := range spectrumBands {
@@ -626,21 +668,17 @@ func (m *meters) publish() {
 		if v > 1 {
 			v = 1
 		}
-		bands[band] = float32(v)
+		m.bands[band] = float32(v)
 	}
+}
+
+func (m *meters) snapshot() {
 	i := 1 - m.cur.Load()
-	m.slots[i] = Level{Left: unit32(m.heldL), Right: unit32(m.heldR), Bands: bands}
+	m.slots[i] = Level{Left: unit32(m.heldL), Right: unit32(m.heldR), Bands: m.bands, Tones: m.tones}
 	m.cur.Store(i)
 }
 
 func (m *meters) load() Level { return m.slots[m.cur.Load()] }
-
-func followPeak(held, next float64) float64 {
-	if next >= held {
-		return next
-	}
-	return held*0.85 + next*0.15
-}
 
 func unit32(v float64) float32 {
 	if v < 0 {

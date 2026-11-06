@@ -156,6 +156,13 @@ type Settings struct {
 	// SeekFade fades the audio out and back in across a seek. Off, a seek
 	// cuts at the zero crossings nearest the current time and the landing.
 	SeekFade bool `json:"seekFade,omitempty"`
+	// MeterLow, MeterMid and MeterHigh colour the peak meter from the quiet
+	// end to the loudest peak, as "#rrggbb". RootNote is the pitch class the
+	// listener calls the root, 0 for C.
+	MeterLow  string `json:"meterLow,omitempty"`
+	MeterMid  string `json:"meterMid,omitempty"`
+	MeterHigh string `json:"meterHigh,omitempty"`
+	RootNote  int    `json:"rootNote,omitempty"`
 	// WaveformPlaced is a waveform panel the listener has dragged.
 	// WaveformX and WaveformY are where its top left sits, in DIPs.
 	WaveformPlaced bool    `json:"waveformPlaced,omitempty"`
@@ -209,8 +216,27 @@ func Defaults() Settings {
 		Zoom: DefaultZoom, ShowNotch: true, CrossfadeSeconds: DefaultCrossfade,
 		SpeedFine: DefaultSpeedFine, BassDB: 6, DownloadFormat: DownloadMP3,
 		OctaveSemitones: 12, Compressor: true, CompRatio: 20, CompAttack: 5, CompRelease: 50,
+		MeterLow:  MeterColor(MeterLowHue, MeterLowChroma, MeterLowTone),
+		MeterMid:  MeterColor(MeterMidHue, MeterMidChroma, MeterMidTone),
+		MeterHigh: MeterColor(MeterHighHue, MeterHighChroma, MeterHighTone),
 	}
 }
+
+// The peak meter's three colours: a dark saturated purple, a blue-green, and
+// a lighter green. A hue slider keeps each one's depth and only moves the hue.
+const (
+	MeterLowHue    = 292.0
+	MeterLowChroma = 0.16
+	MeterLowTone   = 26.0
+
+	MeterMidHue    = 188.0
+	MeterMidChroma = 0.13
+	MeterMidTone   = 48.0
+
+	MeterHighHue    = 145.0
+	MeterHighChroma = 0.11
+	MeterHighTone   = 84.0
+)
 
 // The crossfade lengths the settings offer, in seconds.
 const (
@@ -367,6 +393,12 @@ func SeedHex(c ui.Color) string {
 	return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
 }
 
+// MeterColor is one stop of the peak meter at a hue, keeping the depth of
+// that stop: dark at the quiet end, light at the peak.
+func MeterColor(hue, chroma, tone float64) string {
+	return SeedHex(m3.Palette{Hue: hue, Chroma: chroma}.Tone(tone))
+}
+
 // Remember puts a submitted search at the top of the recent ones.
 func (s *Settings) Remember(query string) {
 	query = strings.TrimSpace(query)
@@ -467,6 +499,18 @@ func Parse(data []byte) (Settings, error) {
 	read.CompRelease = clampSetting(read.CompRelease, 5, 2000)
 	read.CompKnee = clampSetting(read.CompKnee, 0, 24)
 	read.CompMakeup = clampSetting(read.CompMakeup, 0, 24)
+	if _, ok := ParseSeed(read.MeterLow); !ok {
+		read.MeterLow = defaults.MeterLow
+	}
+	if _, ok := ParseSeed(read.MeterMid); !ok {
+		read.MeterMid = defaults.MeterMid
+	}
+	if _, ok := ParseSeed(read.MeterHigh); !ok {
+		read.MeterHigh = defaults.MeterHigh
+	}
+	if read.RootNote < 0 || read.RootNote > 11 {
+		read.RootNote = 0
+	}
 	return read, nil
 }
 

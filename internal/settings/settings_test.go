@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+
+	"github.com/egoist/mygo/ui"
 )
 
 func TestSecondVoiceKeepsASavedZeroAndTheOldDefault(t *testing.T) {
@@ -23,6 +25,46 @@ func TestSecondVoiceKeepsASavedZeroAndTheOldDefault(t *testing.T) {
 		t.Fatalf("saved %+v", saved)
 	}
 }
+
+func TestMeterColoursRunFromPurpleToGreen(t *testing.T) {
+	fresh, err := Parse([]byte(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fresh.RootNote != 0 || fresh.MeterLow == "" || fresh.MeterMid == "" || fresh.MeterHigh == "" {
+		t.Fatalf("defaults %+v", fresh.MeterLow)
+	}
+	low, okL := ParseSeed(fresh.MeterLow)
+	mid, okM := ParseSeed(fresh.MeterMid)
+	high, okH := ParseSeed(fresh.MeterHigh)
+	if !okL || !okM || !okH {
+		t.Fatalf("colours %s %s %s", fresh.MeterLow, fresh.MeterMid, fresh.MeterHigh)
+	}
+	if lightness(low) >= lightness(mid) || lightness(mid) >= lightness(high) {
+		t.Fatalf("the meter should lighten toward the peak: %v %v %v", low, mid, high)
+	}
+	if low.B <= low.G || low.B < 40 {
+		t.Fatalf("the quiet end should be a blue purple, got %v", low)
+	}
+	if mid.G < mid.R || mid.B < mid.R {
+		t.Fatalf("the middle should be blue-green, got %v", mid)
+	}
+	if high.G <= high.R || high.G <= high.B {
+		t.Fatalf("the peak should be green, got %v", high)
+	}
+	saved, err := Parse([]byte(`{"meterLow":"nope","meterMid":"#14919b","rootNote":7}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.MeterLow != fresh.MeterLow || saved.MeterMid != "#14919b" || saved.RootNote != 7 {
+		t.Fatalf("saved %+v", saved)
+	}
+	if bad, err := Parse([]byte(`{"rootNote":14}`)); err != nil || bad.RootNote != 0 {
+		t.Fatalf("root %d %v", bad.RootNote, err)
+	}
+}
+
+func lightness(c ui.Color) int { return int(c.R) + int(c.G) + int(c.B) }
 
 func TestMacLoadsLegacyDesktopSettingsWithoutTrayOrBanners(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")

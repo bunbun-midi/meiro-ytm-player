@@ -31,6 +31,9 @@ type playback struct {
 	// scrubMark is set when a click landed on a measure mark, so the slider
 	// under the marks does not seek to the raw click on the way back up.
 	scrubMark bool
+	// rootDrag is how far the root-note control has moved since it last
+	// stepped to another note.
+	rootDrag float32
 	// seekTarget is the position the user last asked for, which seeking moves
 	// the player to off the main thread.
 	seekTarget  time.Duration
