@@ -32,8 +32,10 @@ type playback struct {
 	// under the marks does not seek to the raw click on the way back up.
 	scrubMark bool
 	// rootDrag is how far the root-note control has moved since it last
-	// stepped to another note.
+	// stepped to another note. rootHeld is the track whose root the
+	// listener has set by hand, so a detected key does not replace it.
 	rootDrag float32
+	rootHeld string
 	// seekTarget is the position the user last asked for, which seeking moves
 	// the player to off the main thread.
 	seekTarget  time.Duration
@@ -77,6 +79,8 @@ type playback struct {
 	playbackURL string
 	beats       beatState
 	beatTask    task
+	keys        keyState
+	keyTask     task
 	// preload resolves the next track and has the player decode it ahead of
 	// the end of the current one; preloaded is what it left with the player,
 	// and preloadFailed the track it could not, which is not tried again
@@ -192,6 +196,9 @@ func (a *app) enterTrack(item youtube.MusicItem, automatic bool) (time.Duration,
 		a.leaveEpisode()
 		a.beatTask.stop()
 		a.beats = beatState{}
+		a.keyTask.stop()
+		a.keys = keyState{}
+		a.rootHeld = ""
 		a.playbackURL = ""
 		a.speedTouched = ""
 	}

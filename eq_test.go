@@ -157,6 +157,18 @@ func TestTimeStretchSetting(t *testing.T) {
 	}
 	tt.Type("bungee")
 	tt.Frame()
+	for i := 0; i < 20; i++ {
+		r, ok := tt.Find("Phase vocoder")
+		if ok && r.H >= 20 && r.Y >= 8 && r.Y+r.H <= 890 {
+			break
+		}
+		dy := float32(250)
+		if ok && r.Y > 0 {
+			dy = 80
+		}
+		tt.Scroll(500, 400, 0, dy)
+		tt.Frame()
+	}
 	if err := tt.Click("Phase vocoder"); err != nil {
 		t.Fatalf("%v in %q", err, tt.Texts())
 	}

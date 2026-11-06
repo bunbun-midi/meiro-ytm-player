@@ -112,3 +112,56 @@ func TestDetectsBassMidAndHigh(t *testing.T) {
 func nearHz(p Pitch, want float64) bool {
 	return p.OK && math.Abs(p.Freq-want) < 4
 }
+
+func TestTurnedOffAnalysisPublishesNothing(t *testing.T) {
+	m := newMeters()
+	m.show.Store(false)
+	m.notes.Store(false)
+	for i := range pitchN + pitchHop {
+		s := math.Sin(2 * math.Pi * 440 * float64(i) / sampleRate)
+		m.sample(s, s)
+	}
+	got := m.load()
+	if got.Left != 0 || got.Bands[0] != 0 || got.Tones.Mid.OK {
+		t.Fatalf("turned off analysis still published %+v", got)
+	}
+
+	m = newMeters()
+	m.notes.Store(false)
+	freq := 8 * float64(sampleRate) / fftSize
+	for i := range fftSize * 4 {
+		s := math.Sin(2 * math.Pi * freq * float64(i) / sampleRate)
+		m.sample(s, s)
+	}
+	got = m.load()
+	if got.Left < 0.5 || got.Tones.Mid.OK {
+		t.Fatalf("meters without notes: left %v tone %+v", got.Left, got.Tones.Mid)
+	}
+
+	m = newMeters()
+	m.show.Store(false)
+	for i := range pitchN + pitchHop {
+		s := 0.8 * math.Sin(2*math.Pi*440*float64(i)/sampleRate)
+		m.sample(s, s)
+	}
+	got = m.load()
+	if !got.Tones.Mid.OK || got.Left != 0 {
+		t.Fatalf("notes without meters: left %v tone %+v", got.Left, got.Tones.Mid)
+	}
+}
+
+func TestSetAnalysisHoldsAPeakForTwoFrames(t *testing.T) {
+	p := New(WithNullAudio())
+	p.SetAnalysis(true, true, 15)
+	if got := int(p.meters.holdFor.Load()); got != sampleRate*2/15 {
+		t.Fatalf("15 fps hold %d", got)
+	}
+	p.SetAnalysis(true, true, 60)
+	if got := int(p.meters.holdFor.Load()); got < levelHold {
+		t.Fatalf("60 fps hold %d", got)
+	}
+	p.SetAnalysis(false, false, 7)
+	if p.meters.show.Load() || p.meters.notes.Load() || int(p.meters.holdFor.Load()) != levelHold {
+		t.Fatalf("an unknown rate did not fall back to 60 fps")
+	}
+}

@@ -62,6 +62,16 @@ func TestMeterColoursRunFromPurpleToGreen(t *testing.T) {
 	if bad, err := Parse([]byte(`{"rootNote":14}`)); err != nil || bad.RootNote != 0 {
 		t.Fatalf("root %d %v", bad.RootNote, err)
 	}
+	if !fresh.NoteDetection || !fresh.Meters || fresh.MeterFPS != 60 {
+		t.Fatalf("detection defaults %+v", fresh)
+	}
+	off, err := Parse([]byte(`{"noteDetection":false,"meters":false,"meterFPS":15}`))
+	if err != nil || off.NoteDetection || off.Meters || off.MeterFPS != 15 {
+		t.Fatalf("turned off %+v %v", off, err)
+	}
+	if odd, err := Parse([]byte(`{"meterFPS":12}`)); err != nil || odd.MeterFPS != 60 {
+		t.Fatalf("fps %d %v", odd.MeterFPS, err)
+	}
 }
 
 func lightness(c ui.Color) int { return int(c.R) + int(c.G) + int(c.B) }

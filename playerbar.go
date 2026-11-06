@@ -565,28 +565,33 @@ func (a *app) targetBPM(c *ui.Context, key string) {
 // of the speed slider move by the factor in settings.
 func (a *app) rateSlider(c *ui.Context, title, label, key string, lo, hi, step float64, value float64, format func(float64) string, commit func(float64), fine bool) {
 	sc := m3.Of(c).Scheme
-	ui.Row(c).AlignItems(ui.Center).Children(func() {
-		m3.Text(c, m3.BodyMedium, title).TextColor(sc.OnSurface)
-		ui.Box(c).Grow(1)
-		m3.Text(c, m3.LabelMedium, format(value)).TextColor(sc.OnSurfaceVariant)
-	})
-	before := value
-	spec := m3.SliderSpec{Label: label, Key: key, Step: step}
-	if fine {
-		ctrl := c.Modifiers()&ui.Ctrl != 0
-		spec.Adjust = func(absolute float64, pressed bool) float64 {
-			return a.scaleSpeedDrag(key, before, absolute, pressed, ctrl)
+	ui.Column(c).Gap(0).Children(func() {
+		ui.Row(c).AlignItems(ui.Center).Children(func() {
+			m3.Text(c, m3.BodyMedium, title).TextColor(sc.OnSurface)
+			ui.Box(c).Grow(1)
+			m3.Text(c, m3.LabelMedium, format(value)).TextColor(sc.OnSurfaceVariant)
+		})
+		before := value
+		spec := m3.SliderSpec{Label: label, Key: key, Step: step}
+		if fine {
+			ctrl := c.Modifiers()&ui.Ctrl != 0
+			spec.Adjust = func(absolute float64, pressed bool) float64 {
+				return a.scaleSpeedDrag(key, before, absolute, pressed, ctrl)
+			}
 		}
-	}
-	slider := m3.Slider(c, &value, lo, hi, spec)
-	if fine {
-		slider.Tooltip("Hold Ctrl and drag to move more slowly")
-	}
-	// Past the ends the track's own value stays put, so a drag there still
-	// has to be stored when Adjust moved it.
-	if value != before || slider.Changed() {
-		commit(value)
-	}
+		slider := m3.Slider(c, &value, lo, hi, spec)
+		// The track is centered in a tall pointer target. Pull that target up
+		// so the track sits near the label.
+		slider.Margin(-18, 0)
+		if fine {
+			slider.Tooltip("Hold Ctrl and drag to move more slowly")
+		}
+		// Past the ends the track's own value stays put, so a drag there still
+		// has to be stored when Adjust moved it.
+		if value != before || slider.Changed() {
+			commit(value)
+		}
+	})
 }
 
 // trackLine is the name of the current track over who made it, or the

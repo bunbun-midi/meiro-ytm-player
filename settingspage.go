@@ -60,7 +60,7 @@ var settingsRows = []settingsRow{
 
 	{key: "h-look", heading: "Appearance and sound"},
 	{key: "appearance", search: "theme appearance system light dark colour color colours colors violet indigo blue sky teal green lime amber orange red rose orchid hue palette tonal spot vibrant expressive neutral monochrome artwork dynamic matugen source", card: (*app).appearanceCard},
-	{key: "sound", search: "sound audio output device speakers headphones normalize loudness logarithmic equaliser volume bungee phase vocoder overlap-add time stretch speed ctrl drag fine bpm tempo beat measure detection download folder format mp3 m4a opus flac bass boost dynamic", card: (*app).soundCard},
+	{key: "sound", search: "sound audio output device speakers headphones normalize loudness logarithmic equaliser volume bungee phase vocoder overlap-add time stretch speed ctrl drag fine bpm tempo beat measure detection download folder format mp3 m4a opus flac bass boost dynamic note detection meters spectrum level frame rate fps key", card: (*app).soundCard},
 
 	{key: "h-playback", heading: "Playback"},
 	{key: "playback", search: "auto skip disliked songs thumbs down", card: (*app).playbackCard},
@@ -529,6 +529,38 @@ func (a *app) soundCard(c *ui.Context) {
 				a.settings.SeekFade = on
 				a.applySeekFade()
 				a.saveSettings()
+			}
+		})
+		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
+			settingLabel(c, "Note detection", "Name the bass, middle and high notes, and set the root from the key when a song starts. Off, none of that is shown or run.").Grow(1)
+			on := a.settings.NoteDetection
+			if m3.Switch(c, &on, "Note detection on").Changed() {
+				a.setNoteDetection(on)
+			}
+		})
+		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {
+			settingLabel(c, "Meters", "Show the spectrum and the level meter. Off, neither is drawn or measured.").Grow(1)
+			on := a.settings.Meters
+			if m3.Switch(c, &on, "Meters on").Changed() {
+				a.settings.Meters = on
+				a.saveSettings()
+				a.applyAnalysis()
+			}
+		})
+		ui.Row(c).Gap(16).AlignItems(ui.Center).Wrap().Children(func() {
+			settingLabel(c, "Meter rate", "How often the spectrum and the level meter draw.").Grow(1)
+			rates := []int{15, 30, 60}
+			labels := []string{"15 fps", "30 fps", "60 fps"}
+			picked := 2
+			for i, rate := range rates {
+				if rate == a.meterFrameRate() {
+					picked = i
+				}
+			}
+			if m3.ButtonGroup(c, "meter-fps", &picked, labels, nil) {
+				a.settings.MeterFPS = rates[picked]
+				a.saveSettings()
+				a.applyAnalysis()
 			}
 		})
 		settingLabel(c, "Level meter", "The colours of the peak meter, from the quiet end to the loudest peak.")

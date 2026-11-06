@@ -26,6 +26,7 @@ import (
 	"github.com/elianiva/meiro/internal/cookies"
 	"github.com/elianiva/meiro/internal/history"
 	"github.com/elianiva/meiro/internal/offline"
+	"github.com/elianiva/meiro/internal/playstate"
 	"github.com/elianiva/meiro/internal/settings"
 	"github.com/elianiva/meiro/m3"
 	"github.com/elianiva/meiro/youtube"
@@ -1079,6 +1080,60 @@ func TestSearchOpensAYouTubeMusicLink(t *testing.T) {
 	}
 }
 
+// A watch link that also names a playlist opens that playlist, with or
+// without a protocol or a www, so a song there can be queued.
+func TestSearchOpensAWatchLinkAsItsPlaylist(t *testing.T) {
+	for _, link := range []string{
+		"https://www.youtube.com/watch?v=IK3Xb0hlDc8&list=VLPL_songs",
+		"http://youtube.com/watch?v=IK3Xb0hlDc8&list=VLPL_songs",
+		"www.youtube.com/watch?v=IK3Xb0hlDc8&list=VLPL_songs",
+		"youtube.com/watch?v=IK3Xb0hlDc8&list=VLPL_songs",
+		"https://youtu.be/IK3Xb0hlDc8?list=VLPL_songs",
+	} {
+		t.Run(link, func(t *testing.T) {
+			a := newTestApp(t)
+			a.queue.restore(playstate.State{Items: tracks("a", "b"), Index: 0, RecStart: -1})
+			a.current = a.queue.current()
+			a.router.Push("/home")
+			tt := ui.NewTester(a.view, 1000, 700)
+			searches.Store(0)
+			if err := tt.Click(searchPlaceholder); err != nil {
+				t.Fatal(err)
+			}
+			tt.Type(link)
+			tt.Key(0, ui.KeyEnter)
+			tt.Frame()
+			if a.path() != "/playlist/VLPL_songs" {
+				t.Fatalf("%s opened %q", link, a.path())
+			}
+			if searches.Load() != 0 {
+				t.Fatalf("%s was searched", link)
+			}
+			if a.current.VideoID == "IK3Xb0hlDc8" {
+				t.Fatal("the watch link played its video instead of opening the playlist")
+			}
+			if !tt.HasText("Ameiro") {
+				t.Fatalf("the playlist page is missing: %q", tt.Texts())
+			}
+			if err := tt.RightClick("Ameiro"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Frame()
+			for _, want := range []string{"Play next", "Add to queue"} {
+				if !tt.HasText(want) {
+					t.Fatalf("the playlist song offered no %q: %q", want, tt.Texts())
+				}
+			}
+			if err := tt.Click("Play next"); err != nil {
+				t.Fatal(err)
+			}
+			if got := a.queue.at(1).VideoID; got != "song-one" {
+				t.Fatalf("next is %s, want the playlist's song", got)
+			}
+		})
+	}
+}
+
 func TestArtistPageListsEveryPlaylist(t *testing.T) {
 	a := newTestApp(t)
 	a.router.Push("/artist/UCartist")
@@ -2105,7 +2160,7 @@ func TestReportProblemOpensPrefilledIssue(t *testing.T) {
 	var opened []string
 	a.openURL = func(link string) error { opened = append(opened, link); return nil }
 	a.router.Push("/settings")
-	tt := ui.NewTester(a.view, 1000, 6400)
+	tt := ui.NewTester(a.view, 1000, 7600)
 	tt.Frame()
 
 	if err := tt.Click("Report a problem"); err != nil {
@@ -2426,11 +2481,15 @@ func TestPlaybackSettingIsReachableByScrollingOnASmallWindow(t *testing.T) {
 
 	inView := func() (ui.Rect, bool) {
 		r, ok := tt.Find("Skip disliked songs")
-		return r, ok && r.Y >= 0 && r.Y+r.H <= 450
+		return r, ok && r.H >= 20 && r.Y >= 8 && r.Y+r.H <= 442
 	}
 	switchControl, ok := inView()
-	for i := 0; i < 40 && !ok; i++ {
-		tt.Scroll(500, 200, 0, 400)
+	for i := 0; i < 80 && !ok; i++ {
+		dy := float32(400)
+		if r, found := tt.Find("Skip disliked songs"); found && r.Y > 0 {
+			dy = 80
+		}
+		tt.Scroll(500, 200, 0, dy)
 		tt.Frame()
 		switchControl, ok = inView()
 	}

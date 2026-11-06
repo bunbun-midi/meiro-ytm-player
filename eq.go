@@ -47,6 +47,22 @@ func (a *app) applyBass() {
 	a.player.SetBass(a.settings.BassBoostOn, a.settings.BassDB)
 }
 
+// applyAnalysis tells the player which of the meters and the note reader to
+// run, and how long a peak is held for the meter's frame rate.
+func (a *app) applyAnalysis() {
+	a.player.SetAnalysis(a.settings.Meters, a.settings.NoteDetection, a.meterFrameRate())
+}
+
+// meterFrameRate is how often the spectrum and the level meter draw.
+func (a *app) meterFrameRate() int {
+	switch a.settings.MeterFPS {
+	case 15, 30, 60:
+		return a.settings.MeterFPS
+	default:
+		return 60
+	}
+}
+
 // applyEQ sends the equaliser's bands to the player and saves the settings.
 func (a *app) applyEQ() {
 	a.eqDebounce.stop()

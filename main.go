@@ -215,6 +215,7 @@ func (a *app) setup() {
 	a.player.SetVolume(playbackVolume(a.volume, 0, false, a.settings.LogVolume))
 	a.loadEQ()
 	a.applyBass()
+	a.applyAnalysis()
 	a.applyBlend()
 	a.playbackPanel.placed = a.settings.PlaybackPlaced
 	a.playbackPanel.x = float32(a.settings.PlaybackX)

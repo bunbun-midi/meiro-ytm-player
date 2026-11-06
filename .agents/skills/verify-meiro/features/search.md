@@ -34,7 +34,7 @@ Preconditions:
 - **Next page.** Mirror `TestSearchLoadsTheNextPageItself`. `searchesMore.Load()` becomes `1` with no click.
 - **Menu.** `tt.RightClick("Suggested Song")` and `tt.Menu()` lists the item actions.
 - **Episode result.** `TestSearchEpisodeTopResultPlays` searches for `play episode result`, clicks **Play**, and checks that the resolver receives `UZ83quirqLA` from the episode page ID `MPEDUZ83quirqLA`.
-- **Link.** `TestSearchOpensAYouTubeMusicLink` types `https://music.youtube.com/browse/UCartist` and presses Enter. The path is `/artist/UCartist` and `searches` stays 0. A playlist link opens `/playlist/VLPL_songs`. `@aurora` opens `/artist/UCresolved`. A watch link plays `vid-3`.
+- **Link.** `TestSearchOpensAYouTubeMusicLink` types `https://music.youtube.com/browse/UCartist` and presses Enter. The path is `/artist/UCartist` and `searches` stays 0. A playlist link opens `/playlist/VLPL_songs`. `@aurora` opens `/artist/UCresolved`. A watch link plays `vid-3`. `TestSearchOpensAWatchLinkAsItsPlaylist` types a watch link that also has `list=VLPL_songs`, with `https://www.`, `http://`, no protocol, or `youtu.be`, and presses Enter. The path is `/playlist/VLPL_songs`, the video does not play, and right-clicking `Ameiro` offers `Play next` and `Add to queue`. `Play next` queues that song. A watch link whose list is a radio still plays the video.
 
 ## Gotchas
 

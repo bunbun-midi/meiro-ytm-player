@@ -31,7 +31,7 @@ func (a *app) noteReadout(c *ui.Context, level player.Level) {
 
 func (a *app) rootNote(c *ui.Context, root int) {
 	sc := m3.Of(c).Scheme
-	ui.Column(c).Width(64).Shrink(0).Gap(2).Children(func() {
+	ui.Column(c).Width(80).Shrink(0).Gap(2).AlignItems(ui.Center).Children(func() {
 		centeredLine(c, m3.LabelSmall, "Root", sc.OnSurfaceVariant)
 		box := ui.Column(c.Key("root-note")).Width(64).Height(36).Radius(8).
 			Background(sc.SurfaceContainerHighest).Border(1, sc.Outline).
@@ -66,6 +66,7 @@ func (a *app) rootNote(c *ui.Context, root int) {
 			m3.Text(c, m3.LabelLarge, player.NoteName(root)).TextAlign(ui.Center).
 				FontFeatures("tnum").PassThrough()
 		})
+		centeredLine(c, m3.LabelSmall, a.keys.label(), sc.OnSurfaceVariant)
 	})
 }
 
@@ -76,13 +77,15 @@ func (a *app) stepRoot(delta int) {
 		return
 	}
 	a.settings.RootNote = n
+	a.rootHeld = a.current.VideoID
 	a.saveSettings()
 }
 
 func (a *app) toneColumn(c *ui.Context, title string, p player.Pitch, root int, tones player.Tones) {
 	sc := m3.Of(c).Scheme
-	span, name, hz, cents := "—", "—", "—", "—"
+	letter, span, name, hz, cents := "—", "—", "—", "—", "—"
 	if p.OK {
+		letter = player.NoteName(p.Note)
 		floor := player.SameClassFloor(tones, p.Note)
 		span, name = player.IntervalText(p.Note, root, floor > 0 && p.Freq > floor*1.5)
 		hz = player.FormatHz(p.Freq)
@@ -90,6 +93,7 @@ func (a *app) toneColumn(c *ui.Context, title string, p player.Pitch, root int, 
 	}
 	ui.Column(c).Grow(1).MinWidth(72).Gap(0).Children(func() {
 		centeredLine(c, m3.LabelSmall, title, sc.OnSurfaceVariant)
+		centeredLine(c, m3.LabelLarge, letter, sc.OnSurface)
 		centeredLine(c, m3.LabelLarge, span, sc.OnSurface)
 		centeredLine(c, m3.BodyMedium, name, sc.OnSurface)
 		centeredLine(c, m3.BodySmall, hz, sc.OnSurfaceVariant)

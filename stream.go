@@ -126,6 +126,7 @@ func (a *app) audioStarted(item youtube.MusicItem, found resolvedAudio, position
 		a.recordHistory(item)
 	}
 	a.detectTempo(item.VideoID, found.url)
+	a.detectKey(item.VideoID, found.url)
 	if item.IsEpisode() {
 		a.beginEpisodeProgress(item, position, found.total)
 	} else if changed {

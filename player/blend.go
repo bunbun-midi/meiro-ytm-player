@@ -122,6 +122,27 @@ func (p *Player) SetCompressor(c Compressor) {
 	p.publishComp()
 }
 
+// SetAnalysis chooses whether the spectrum and level meter run, whether
+// notes are read, and how long a peak is held so the meter's frame rate can
+// still show it. fps is 15, 30 or 60.
+func (p *Player) SetAnalysis(meters, notes bool, fps int) {
+	if p.meters == nil {
+		return
+	}
+	p.meters.show.Store(meters)
+	p.meters.notes.Store(notes)
+	switch fps {
+	case 15, 30, 60:
+	default:
+		fps = 60
+	}
+	hold := sampleRate * 2 / fps
+	if hold < levelHold {
+		hold = levelHold
+	}
+	p.meters.holdFor.Store(int64(hold))
+}
+
 // Levels is the latest spectrum and stereo peak. The playback panel reads
 // it while it draws.
 func (p *Player) Levels() Level {
@@ -591,6 +612,12 @@ type meters struct {
 	missB     int
 	missM     int
 	missH     int
+	// show and notes let the panel turn the meters and the note reader off
+	// so the audio thread skips that work. holdFor is how many samples a
+	// peak stays up, long enough for the chosen frame rate to draw it.
+	show    atomic.Bool
+	notes   atomic.Bool
+	holdFor atomic.Int64
 }
 
 const (
@@ -601,13 +628,23 @@ const (
 	levelHold = sampleRate / 25
 )
 
-func newMeters() *meters { return &meters{} }
+func newMeters() *meters {
+	m := &meters{}
+	m.show.Store(true)
+	m.notes.Store(true)
+	return m
+}
 
 func (m *meters) sample(left, right float64) {
 	mono := (left + right) / 2
+	if m.notes.Load() {
+		m.pushPitch(mono)
+	}
+	if !m.show.Load() {
+		return
+	}
 	m.buf[m.fill] = mono
 	m.fill++
-	m.pushPitch(mono)
 	if a := math.Abs(left); a > m.blockL {
 		m.blockL = a
 	}
@@ -633,7 +670,7 @@ func (m *meters) sample(left, right float64) {
 // rise takes a louder peak at once, holds it, then lets it fall.
 func (m *meters) rise(held float64, hold *int, next float64) float64 {
 	if next >= held {
-		*hold = levelHold
+		*hold = m.peakHold()
 		return next
 	}
 	if *hold > 0 {
@@ -641,6 +678,14 @@ func (m *meters) rise(held float64, hold *int, next float64) float64 {
 		return held
 	}
 	return held*0.90 + next*0.10
+}
+
+func (m *meters) peakHold() int {
+	n := int(m.holdFor.Load())
+	if n <= 0 {
+		return levelHold
+	}
+	return n
 }
 
 func (m *meters) analyzeSpectrum() {

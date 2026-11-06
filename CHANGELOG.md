@@ -8,12 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **See the notes in the sound.** Under the spectrum, the playback panel names the bass, the middle and the high note. Each one shows the interval from a root you choose, such as +7 / -5 and 5th, the frequency, and how many cents sharp or flat it is from A440. Drag the note name up or down to set that root. A one-octave keyboard marks the three notes.
+- **See the notes in the sound.** Under the spectrum, the playback panel names the bass, the middle and the high note. Each one shows the note letter, the interval from a root you choose, such as +7 / -5 and 5th, the frequency, and how many cents sharp or flat it is from A440. Drag the note name up or down to set that root. A one-octave keyboard marks the three notes. When a song starts, its key is read and becomes that root, and the name, such as A minor, sits under it.
+- **Turn the notes and the meters off.** Settings → Sound → Note detection hides the note readout and does not run it. Meters hides the spectrum and the level meter and does not measure them. Meter rate draws those meters at 15, 30 or 60 frames a second.
+- **Dynamic bass boost in the playback panel.** The same switch and amount as Settings → Sound sit with the other playback controls.
 - **A waveform to seek on.** The button to the left of Mute opens a wide panel. Drag its title to move it. The wheel zooms the wave under the pointer, and a click seeks there. Hovering shows where that click would land: the bar and beat, as the first two numbers of a bars.beats display, and how far that is from the current position.
 - **Fade a seek.** Settings → Sound → Fade seeks fades the audio out and back in over a few milliseconds. Off, a seek cuts at the zero crossings nearest the current time and the place it lands.
 - **Save a playlist on this computer.** Playlists, under Library, lists them. Right-click the queue beside the rail and choose All To Playlist to name that queue, or Song to Playlist and type a name to add the song. On Playlists, click a playlist to open or close it, and right-click it to choose Add Next, Add to Queue or Replace List. A playlist can be removed from that page.
 - **Queue a track without moving it.** Right-click the queue beside the rail and choose Queue Next or Queue Last. The list stays as it is. A blue number, such as [1], sits beside each track you queued, in the order those tracks will play. That menu's rows sit closer together, with less space after the labels.
-- **Open a YouTube Music link from search.** Pasting a link to a song, album, playlist, artist, podcast or channel into the search bar opens it. A channel handle is opened too.
+- **Open a YouTube Music link from search.** Pasting a link to a song, album, playlist, artist, podcast or channel into the search bar opens it. A channel handle is opened too. A link that names a playlist, including a watch link, opens that playlist whether or not it starts with http, https or www. A link that is only a song still plays the song.
 - **Reorder the queue beside the navigation rail.** Drag a track to move it. Up Next follows. Right-click a track there to play it or download it. A downloaded track's title is drawn in the theme's own colour.
 - **Open Playback from the rail.** The button above Settings opens the playback panel, and the panel can be dragged anywhere. Detach on the speed button's panel does the same.
 - **Blend a second pitch.** The playback panel adds a copy of the track, an octave above the pitch slider unless another interval is chosen. The fader brings that copy in from the right. Crossfade trades the main voice for it; otherwise the main voice stays at full volume. A spectrum, a level meter and a compressor sit with the fader so the two together stay under full scale.
@@ -33,6 +35,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **A playback slider sits closer to its label.** The title and the slider of each control in the playback panel have less space between them.
 - **The level meter follows the sound.** It sits to the left of the spectrum, rises with the peak and holds it long enough to see. It fades from purple at the quiet end to blue-green in the middle and light green at the peaks. Settings → Sound sets those three colours.
 - **The navigation rail stays compact.** Its menu button opens the queue beside it, on Home, Search, Explore, Library, Playlists and Downloads. Each row is the artist, the title, the length and the album, and the queue's right edge sets how wide it is.
 - **The speed slider uses Bungee.** Settings → Sound → Time stretch can switch it to the phase vocoder or to overlap-add, and the change applies while a track is playing.

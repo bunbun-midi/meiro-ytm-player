@@ -272,6 +272,17 @@ func (a *app) applyReloadedSettings(previous settings.Settings) {
 			a.detectTempo(a.current.VideoID, a.playbackURL)
 		}
 	}
+	if s.NoteDetection != previous.NoteDetection {
+		a.applyAnalysis()
+		a.keyTask.stop()
+		a.keys = keyState{}
+		if s.NoteDetection {
+			a.detectKey(a.current.VideoID, a.playbackURL)
+		}
+	}
+	if s.Meters != previous.Meters || s.MeterFPS != previous.MeterFPS {
+		a.applyAnalysis()
+	}
 	if !maps.Equal(s.Shortcuts, previous.Shortcuts) {
 		a.keyboard.keys = nil
 		a.keyboard.problem = ""

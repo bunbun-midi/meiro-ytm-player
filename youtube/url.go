@@ -29,6 +29,9 @@ func ParseMusicURL(raw string) (target Target, resolve string, ok bool) {
 	}
 	path := strings.Trim(parsed.Path, "/")
 	if strings.EqualFold(parsed.Hostname(), "youtu.be") {
+		if id := browsableList(parsed); id != "" {
+			return Target{TargetPlaylist, id}, "", true
+		}
 		if id := pathSegment(path, 0); id != "" {
 			return Target{TargetTrack, id}, "", true
 		}
@@ -41,6 +44,11 @@ func ParseMusicURL(raw string) (target Target, resolve string, ok bool) {
 	rest := pathSegment(path, 1)
 	switch head {
 	case "watch", "shorts", "embed", "live", "v":
+		// A watch link that also names a playlist opens that playlist, so
+		// its songs can be queued. A radio list is not a playlist page.
+		if id := browsableList(parsed); id != "" {
+			return Target{TargetPlaylist, id}, "", true
+		}
 		if id := parsed.Query().Get("v"); id != "" {
 			return Target{TargetTrack, id}, "", true
 		}
@@ -96,6 +104,15 @@ func youtubeHost(host string) bool {
 	default:
 		return false
 	}
+}
+
+// browsableList is the playlist a link names, when that playlist has a page.
+func browsableList(parsed *url.URL) string {
+	id := parsed.Query().Get("list")
+	if isBrowsablePlaylist(id) {
+		return id
+	}
+	return ""
 }
 
 func pathSegment(path string, index int) string {

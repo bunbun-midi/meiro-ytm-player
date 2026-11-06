@@ -20,7 +20,7 @@ const playbackNav = "playback"
 func (a *app) playbackColumn(c *ui.Context, key string, presetW, textSize float32) {
 	speed := a.speedFor(a.current)
 	pitch := a.pitchFor(a.current)
-	ui.Column(c).Gap(12).Children(func() {
+	ui.Column(c).Gap(8).Children(func() {
 		a.rateSlider(c, "Speed", "Playback speed", key+"-speed", player.MinSpeed, player.MaxSpeed, 0.001, speed, speedLabel, a.setSpeedFromSlider, true)
 		a.rateSlider(c, "Pitch", "Pitch in semitones", key+"-pitch", player.MinPitch, player.MaxPitch, 0.1, pitch, pitchLabel, a.setPitch, false)
 		a.pitchPresets(c, key, pitch, presetW, textSize)
@@ -58,9 +58,44 @@ func (a *app) secondVoice(c *ui.Context, key string, pitch float64) {
 		}
 		m3.Text(c, m3.BodySmall, caption).Grow(1).TextColor(sc.OnSurfaceVariant)
 	})
-	a.spectrumMeter(c)
-	a.noteReadout(c, a.player.Levels())
+	a.bassControls(c, key)
+	if a.settings.Meters {
+		a.spectrumMeter(c)
+	}
+	if a.settings.NoteDetection {
+		a.noteReadout(c, a.player.Levels())
+	}
 	a.compressorControls(c, key)
+}
+
+func (a *app) bassControls(c *ui.Context, key string) {
+	sc := m3.Of(c).Scheme
+	ui.Column(c).Gap(0).Children(func() {
+		ui.Row(c).AlignItems(ui.Center).Children(func() {
+			m3.Text(c, m3.LabelMedium, "Dynamic bass boost").TextColor(sc.OnSurfaceVariant)
+			ui.Box(c).Grow(1)
+			db := strconv.FormatFloat(settings.ClampBassBoost(a.settings.BassDB), 'f', 1, 64) + " dB"
+			m3.Text(c, m3.LabelMedium, db).TextColor(sc.OnSurfaceVariant)
+			on := a.settings.BassBoostOn
+			sw := m3.CompactSwitch(c, &on, "Dynamic bass boost on")
+			sw.Tooltip("Raise the loudest low notes, up to the amount below, and leave the rest of the song where it is.")
+			if sw.Changed() {
+				a.settings.BassBoostOn = on
+				a.applyBass()
+				a.saveSettings()
+			}
+		})
+		value := settings.ClampBassBoost(a.settings.BassDB)
+		slider := m3.Slider(c, &value, 0, settings.MaxBassBoost, m3.SliderSpec{
+			Label: "Bass boost amount", Key: key + "-bass", Step: 0.5,
+			Disabled: !a.settings.BassBoostOn,
+		})
+		if slider.Changed() {
+			a.settings.BassDB = settings.ClampBassBoost(math.Round(value*2) / 2)
+			a.applyBass()
+			a.saveSettings()
+		}
+	})
 }
 
 func (a *app) spectrumMeter(c *ui.Context) {
@@ -71,14 +106,14 @@ func (a *app) spectrumMeter(c *ui.Context) {
 		ui.Box(c).Width(24).Height(48).Shrink(0).Radius(m3.ExtraSmall).Clip().
 			Background(sc.SurfaceContainerHighest).Border(1, sc.OutlineVariant).Label("Level").
 			Draw(func(p *ui.Painter, r ui.Rect) {
-				p.AnimationFrameRate(60)
+				p.AnimationFrameRate(float32(a.meterFrameRate()))
 				drawMeter(p, r, 0, level.Left, low, mid, high, sc.SurfaceContainerHighest)
 				drawMeter(p, r, 1, level.Right, low, mid, high, sc.SurfaceContainerHighest)
 			})
 		ui.Box(c).Grow(1).Height(48).Radius(m3.ExtraSmall).Clip().
 			Background(sc.SurfaceContainerHighest).Border(1, sc.OutlineVariant).Label("Spectrum").
 			Draw(func(p *ui.Painter, r ui.Rect) {
-				p.AnimationFrameRate(30)
+				p.AnimationFrameRate(float32(a.meterFrameRate()))
 				n := len(level.Bands)
 				if n == 0 {
 					return
