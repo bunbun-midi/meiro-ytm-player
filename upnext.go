@@ -38,7 +38,7 @@ const upNextTimeout = 45 * time.Second
 // only when the generated part is almost played out.
 func (a *app) ensureUpNext() {
 	u := &a.upNext
-	if !a.settings.AutoPlay || a.current.VideoID == "" || u.load.busy() || a.queue.len() == 0 {
+	if !a.settings.AutoPlay || a.current.VideoID == "" || a.current.File != "" || u.load.busy() || a.queue.len() == 0 {
 		return
 	}
 	client := a.client()

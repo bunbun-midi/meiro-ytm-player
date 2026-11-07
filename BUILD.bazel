@@ -135,6 +135,7 @@ go_library(
         "browse.go",
         "collections.go",
         "crash.go",
+        "deck.go",
         "desktop.go",
         "desktop_notify_other.go",
         "desktop_notify_windows.go",
@@ -147,6 +148,7 @@ go_library(
         "itemmenu.go",
         "keydetect.go",
         "lastfm.go",
+        "localfile.go",
         "localplaylists.go",
         "loudness.go",
         "lyrics.go",
@@ -255,6 +257,7 @@ go_test(
     srcs = [
         "accountview_test.go",
         "crash_test.go",
+        "deck_test.go",
         "downloads_test.go",
         "eq_test.go",
         "harness_test.go",

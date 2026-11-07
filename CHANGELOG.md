@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Download the song from the keyboard.** Settings → Keyboard → Download the song does what the player bar's Download button does. It starts as Ctrl+Shift+D.
+- **Play a file from this computer.** Drop an audio file on the queue beside the rail. It joins that queue and Up Next, and plays from the file. Other files in the drop are left out.
+- **Hear a second track.** Deck, beside Download, opens a small dark player with a green readout and its own playlist. Right-click a track and choose Add to deck. Drag the playlist free, or leave it against the buttons so it travels with them. It has its own position, volume, speed and pitch, and it plays together with the main player.
+
 - **See the notes in the sound.** Under the spectrum, the playback panel names the bass, the middle and the high note. Each one shows the note letter, the interval from a root you choose, such as +7 / -5 and 5th, the frequency, and how many cents sharp or flat it is from A440. Drag the note name up or down to set that root. A one-octave keyboard marks the three notes. When a song starts, its key is read and becomes that root, and the name, such as A minor, sits under it.
 - **Turn the notes and the meters off.** Settings → Sound → Note detection hides the note readout and does not run it. Meters hides the spectrum and the level meter and does not measure them. Meter rate draws those meters at 15, 30 or 60 frames a second.
 - **Dynamic bass boost in the playback panel.** The same switch and amount as Settings → Sound sit with the other playback controls.

@@ -24,6 +24,7 @@ const (
 	Mute        Action = "mute"
 	Shuffle     Action = "shuffle"
 	Repeat      Action = "repeat"
+	Download    Action = "download"
 	Search      Action = "search"
 	Home        Action = "home"
 	Explore     Action = "explore"
@@ -86,6 +87,7 @@ var Actions = []Info{
 	{Mute, "Mute", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyM}}},
 	{Shuffle, "Shuffle", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyS}}},
 	{Repeat, "Repeat", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyR}}},
+	{Download, "Download the song", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyD}}},
 	{Search, "Search", "Navigation", []Binding{cmd(ui.KeyK), cmd(ui.KeyF)}},
 	{Home, "Home", "Navigation", []Binding{cmd(ui.Key1)}},
 	{Explore, "Explore", "Navigation", []Binding{cmd(ui.Key2)}},

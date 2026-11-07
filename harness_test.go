@@ -272,7 +272,9 @@ func newTestApp(t testing.TB) *app {
 		options = append(options, player.WithFFmpeg(ffmpeg))
 	}
 	a.player = player.New(options...)
+	a.deckPlayer = player.New(options...)
 	a.player.SetVolume(a.volume / 100)
+	a.deckPlayer.SetVolume(a.deck.volume / 100)
 	a.run = func(work func()) { work() }
 	// Delayed work runs at once, so a frame sees the suggestion request's
 	// answer without waiting.

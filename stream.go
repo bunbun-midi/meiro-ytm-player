@@ -49,6 +49,9 @@ func (a *app) streamAudio(item youtube.MusicItem, startAt time.Duration, changed
 	// The work below runs off the main thread, so it takes what it needs of
 	// the app's state now.
 	loudnessClient := a.loudnessClient(item.VideoID)
+	if item.File != "" {
+		loudnessClient = nil
+	}
 	known, knownOK := a.loudnessMap.Get(item.VideoID)
 	volume, normalize, logarithmic := a.volume, a.settings.NormalizeLoudness, a.settings.LogVolume
 	speed, pitch := a.speedFor(item), a.pitchFor(item)
@@ -125,19 +128,24 @@ func (a *app) audioStarted(item youtube.MusicItem, found resolvedAudio, position
 	if changed {
 		a.recordHistory(item)
 	}
-	a.detectTempo(item.VideoID, found.url)
-	a.detectKey(item.VideoID, found.url)
+	localFile := item.File != ""
+	if !localFile {
+		a.detectTempo(item.VideoID, found.url)
+		a.detectKey(item.VideoID, found.url)
+	}
 	if item.IsEpisode() {
 		a.beginEpisodeProgress(item, position, found.total)
-	} else if changed {
+	} else if changed && !localFile {
 		a.reportPlayback(item)
 	}
-	if !found.fromCache {
+	if !localFile && !found.fromCache {
 		// The direct URL is already in hand, so the cache downloads it as it
 		// is instead of resolving the same track again.
 		cache.Add(item.VideoID, found.url)
 	}
-	a.warmNext()
+	if !localFile {
+		a.warmNext()
+	}
 }
 
 // preloadLead is how long before the end of a track the next one is opened:
@@ -337,6 +345,15 @@ func (a *app) recoverStream(failure string) bool {
 // to, if that is still there, in the cache, or from yt-dlp.
 func findAudio(ctx context.Context, streams *audio.URLs, item youtube.MusicItem, local string, cache *audio.Cache) (resolvedAudio, error) {
 	found := resolvedAudio{total: parseDuration(item.Duration)}
+	if item.File != "" {
+		found.url = item.File
+		if found.total <= 0 {
+			probe, cancel := context.WithTimeout(ctx, 15*time.Second)
+			defer cancel()
+			found.total = audio.Probe(probe, item.File)
+		}
+		return found, nil
+	}
 	if local != "" {
 		if _, err := os.Stat(local); err != nil {
 			log.Printf("playback: downloaded audio unavailable video_id=%s: %v", item.VideoID, err)
@@ -379,7 +396,7 @@ func (a *app) warmNext() {
 	}
 	// In repeat-track mode following is the current track, whose audio is
 	// already playing; do not resolve it again.
-	if next.VideoID == "" || next.VideoID == a.current.VideoID || a.isDownloaded(next.VideoID) {
+	if next.File != "" || next.VideoID == "" || next.VideoID == a.current.VideoID || a.isDownloaded(next.VideoID) {
 		return
 	}
 	cache := a.currentAudioCache()

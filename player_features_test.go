@@ -155,6 +155,8 @@ func TestPlaybackHistoryQueuesTheRecordedTrack(t *testing.T) {
 	if a.queue.at(1).VideoID != "old-1" {
 		t.Fatalf("next is %s, want old-1", a.queue.at(1).VideoID)
 	}
+	// The "will play next" toast sits on this menu's second row.
+	tt.Advance(5 * time.Second)
 	if err := tt.RightClick("Old Song"); err != nil {
 		t.Fatal(err)
 	}

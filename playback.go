@@ -277,22 +277,32 @@ func (a *app) loading() bool { return a.stream.busy() || a.player.Buffering() }
 // enqueue adds a track to the chosen queue without changing the current
 // track. Chosen tracks stay ahead of auto-play recommendations.
 func (a *app) enqueue(item youtube.MusicItem, playNext bool) {
+	a.enqueueItem(item, playNext, true)
+}
+
+// enqueueItem adds a track to the queue. announce says whether the player
+// tells the listener; a drop of several files announces once for the batch.
+func (a *app) enqueueItem(item youtube.MusicItem, playNext, announce bool) {
 	if item.VideoID == "" {
 		return
 	}
 	if a.current.VideoID == "" || a.queue.len() == 0 {
 		a.playFrom(item, nil, 0, youtube.UpNextOptions{}, "Queue")
-		a.notice = "Playing " + item.Title
+		if announce {
+			a.notice = "Playing " + item.Title
+		}
 		return
 	}
 	a.queue.insert(item, playNext, a.settings.AutoPlay)
 	a.clearQueueSelection()
 	a.rememberQueued(item.VideoID)
 	a.learnCredits(item)
-	if playNext {
-		a.notice = item.Title + " will play next"
-	} else {
-		a.notice = "Added " + item.Title + " to the queue"
+	if announce {
+		if playNext {
+			a.notice = item.Title + " will play next"
+		} else {
+			a.notice = "Added " + item.Title + " to the queue"
+		}
 	}
 	a.syncPreload()
 	a.syncSystemMedia()
@@ -425,6 +435,7 @@ func (a *app) startTicker() {
 // track when one ends, and the system's media controls. It runs on the main
 // thread, from the ticker.
 func (a *app) poll() {
+	a.pollDeck()
 	if !a.player.Active() {
 		return
 	}

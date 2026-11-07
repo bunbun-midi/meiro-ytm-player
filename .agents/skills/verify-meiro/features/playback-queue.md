@@ -48,6 +48,8 @@ A user plays a track, controls the player bar, edits the queue, and finds the sa
 - `play-mini-navigation` opens an artist page from the mini player's track menu and returns to the main window.
 - `play-metadata-links` opens individually linked artists and albums from the main player bar and Now Playing. Hover underlines names; Tab/Enter activates them. Now Playing closes with its usual animation before navigating. Audio, queue and position continue unchanged. Unknown destinations remain plain text; the notch and tray mini player retain their existing metadata presentation.
 - `play-real-audio` decodes real audio through ffmpeg on the null device.
+- `play-deck` is a second player. `Deck` on the player bar opens a dark cluster with a green readout and its own playlist. Right-click a track and choose `Add to deck`. The cluster is dragged by `Move deck`. The playlist is dragged by `Move deck playlist`. Left against the cluster, on its right or underneath, the playlist moves with it. Pulling it away leaves it free, and dropping it near that edge snaps it back. The cluster has `Deck previous`, `Deck play`, `Deck pause`, `Deck stop`, `Deck next`, `Deck time`, `Deck volume`, `Deck speed` and `Deck pitch`. The first track added while the deck is idle starts, so it can be heard with the main player. Later tracks wait in the playlist. Closing the deck hides it and leaves its audio playing.
+- `play-local` drops audio files on the queue beside the rail. An mp3, m4a, aac, flac, wav, ogg, opus, wma, aiff or mp4 joins that queue and Up Next, titled from the file name, and plays from the file. Anything else in the drop is left out. The first file starts when the queue was empty.
 
 ## How to get to it (user POV)
 
@@ -67,7 +69,9 @@ A user plays a track, controls the player bar, edits the queue, and finds the sa
   reorder the group, or right-click a row and choose `Remove N tracks`.
   The selection highlight follows the active theme, and the track playing is
   not removed.
-- Press `Space`, `Cmd+Shift+L`, `Cmd+Shift+J`, `Cmd+Shift+R`, `Cmd+Shift+S`.
+- Press `Space`, `Cmd+Shift+L`, `Cmd+Shift+J`, `Cmd+Shift+R`, `Cmd+Shift+S`, and `Cmd+Shift+D` to download the song that is playing.
+- Click `Deck`, beside `Download`, to open the second player. Right-click a track anywhere and choose `Add to deck`. Drag `Move deck` to move the buttons, and `Move deck playlist` to move the list. A list left against the buttons travels with them.
+- With the queue beside the rail open, drop audio files onto it. They show in that list and in Up Next.
 
 ## Driving it with the headless tester
 
@@ -95,6 +99,7 @@ Preconditions:
 - **Mini player.** `ui.NewTester(a.miniPlayer, miniWidth, miniHeight)`. `Nothing playing` shows when idle. The artwork, track details, scrubber and transport sit above a compact queue with its source; with a long queue, verify at least `Track e` is visible. Call `a.setMiniShown(true)` to load the panel, as opening the tray player does on macOS and Windows. Check the `Track a` and `Lyrics` bounds to confirm the vertical layout.
 - **Open an artist from the mini player.** Call `a.setMiniShown(true)`, build both `a.view` and `a.miniPlayer` testers, then right-click a track in the mini player's queue and click `Go to artist`. The main tester shows the artist page and `a.nowPlaying.miniOpen` is false. The headless tester cannot confirm OS-level window focus.
 - **Linux tray.** The minimal AppIndicator menu offers `Open Meiro` and `Quit`. `Open Meiro` restores the main window rather than creating a separate mini-player flyout. The tray also needs the AppIndicator runtime and a StatusNotifier-capable panel; see [Linux troubleshooting](../../../../README.md#troubleshooting).
+- **Deck and a local file.** On a 1200×760 window, set `RailExpanded`, push `/search`, and advance about 400ms. Click the search placeholder, type `yor`, right-click `Suggested Song`, and click `Add to deck`. The route stays `/search`. The window shows `Move deck`, `Deck play`, `Deck pause`, `Deck stop`, `Deck speed`, `Deck pitch`, `Move deck playlist` and `Suggested Song`, and `a.deck` holds that one track. Drag `Move deck playlist` down by 220px. A shorter drag can snap underneath the cluster, which is 150px tall with 20px of slack. After 220px, `a.deck.snapped` is false. With a current track and `openDownloads` pointed at a temp dir, `tt.Key(ui.Cmd|ui.Shift, ui.KeyD)` shows `Could not download` and the title when the resolver fails. Then drop an `.mp3` and a `.txt` on `The queue is empty`. The queue holds the mp3, titled from the file name, and the text file is absent. The fake resolver cannot play the deck's song, so the deck says it could not play. Hearing both players together needs the real device: on Windows they share one WASAPI mix.
 
 ## Gotchas
 
@@ -102,7 +107,9 @@ Preconditions:
 - Player metadata preserves original runs and their IDs. Do not infer destinations from names, put an album ID in a track's `BrowseID` (which changes its primary target), or mutate shared byline parts. Non-credit runs, such as kind and play count, stay plain text.
 - The null output consumes audio faster than real time. Keyboard traversal with the race detector can finish a 30 second tone before navigation completes; the metadata regression uses a 600 second tone so natural completion is not mistaken for a navigation interruption.
 
-- Sound is not audible in a proof. "Playing" means `a.player.Position()` advanced and ffmpeg exited cleanly on the null device.
+- Sound is not audible in a proof. "Playing" means `a.player.Position()` advanced and ffmpeg exited cleanly on the null device. Two players sharing the device is the Windows mix of every player on that device. A proof does not hear them.
+- `tt.Key` presses and releases. The release frame turns `a.notice` into a toast and clears it, so a download shortcut is read with `HasText`, not `a.notice`.
+- The deck's playlist re-snaps when it is dropped within 20px of the cluster's right edge or its bottom edge. Drag it well clear of both.
 - The app readies the next track ahead of time, so `r.asked` for a later track can be true before it plays. Assert on `a.current.VideoID` and the screen.
 - Without `r.file` the stream is a fake path, so the bar shows `Loading` and the position stays `0:00`. That proves what the app decided. A proof of sound needs `r.file`.
 - Time based behavior (seek, handover) needs real sleeps. `a.sleep` is inline only for the app's own delays.

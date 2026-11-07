@@ -174,15 +174,19 @@ func (a *app) songMenu(c *ui.Context, anchor ui.Element, key string, item youtub
 				close()
 			}
 		}
-		if entry("Start radio", m3.IconShuffle).Clicked() {
+		if item.File == "" && entry("Start radio", m3.IconShuffle).Clicked() {
 			a.startRadio(item, key)
 			close()
 		}
-		if item.VideoID != "" && entry("Add to playlist", m3.IconLibrary).Clicked() {
+		if item.VideoID != "" && entry("Add to deck", m3.IconPlaylist).Clicked() {
+			a.addToDeck(item)
+			close()
+		}
+		if item.File == "" && item.VideoID != "" && entry("Add to playlist", m3.IconLibrary).Clicked() {
 			a.openAddToPlaylist(item)
 			close()
 		}
-		if a.canDownload(item) {
+		if item.File == "" && a.canDownload(item) {
 			if a.isDownloaded(item.VideoID) || a.downloading(item.VideoID) {
 				if entry("Remove download", m3.IconDelete).Clicked() {
 					a.removeDownload(item.VideoID)
@@ -197,7 +201,7 @@ func (a *app) songMenu(c *ui.Context, anchor ui.Element, key string, item youtub
 			a.removeFromPlaylist(playlistID, item)
 			close()
 		}
-		if entry("Copy link", m3.IconCopy).Clicked() {
+		if item.File == "" && entry("Copy link", m3.IconCopy).Clicked() {
 			c.WriteClipboard(youtube.WatchURL(item.VideoID))
 			c.Toast("Link copied")
 			close()

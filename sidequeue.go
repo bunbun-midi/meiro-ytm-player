@@ -59,6 +59,12 @@ func (a *app) sideQueue(c *ui.Context) {
 		}
 		a.sideQueueEdge(c)
 	})
+	if panel.FileDragOver() {
+		panel.Background(sc.SecondaryContainer)
+	}
+	if files := panel.DroppedFiles(); len(files) > 0 {
+		a.addDroppedFiles(files)
+	}
 }
 
 func (a *app) sideQueueHeader(c *ui.Context) {
@@ -247,6 +253,10 @@ func (a *app) offerSideMenu(c *ui.Context, e ui.Element, index int, key string) 
 				a.sideMenu.open = false
 				a.downloadSong(item)
 			}
+		}
+		if m3.CompactMenuItem(c, "Add to deck", m3.IconPlaylist).Clicked() {
+			a.sideMenu.open = false
+			a.addToDeck(item)
 		}
 		if m3.CompactMenuItem(c, "Queue Next", m3.IconNext).Clicked() {
 			a.sideMenu.open = false

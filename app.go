@@ -35,12 +35,13 @@ import (
 // whose methods keep those rules.
 type app struct {
 	// desktop is the window and the system around it; nil in tests.
-	desktop *desktop
-	router  *ui.Router
-	player  *player.Player
-	media   systemmedia.Session
-	discord *discordrpc.Session
-	thumbs  *artwork.Cache
+	desktop    *desktop
+	router     *ui.Router
+	player     *player.Player
+	deckPlayer *player.Player
+	media      systemmedia.Session
+	discord    *discordrpc.Session
+	thumbs     *artwork.Cache
 	// displayScale is the largest scale of the displays, which sizes the
 	// artwork asked for; 0 in tests, which ask for the sizes the views name.
 	displayScale float32
@@ -248,6 +249,10 @@ type app struct {
 	// eqDebounce waits out a quiet moment after slider changes before saving
 	// settings.
 	eqDebounce task
+	// deck is the second player and its playlist. deckTask finds that
+	// player's audio. The main thread owns both.
+	deck     deck
+	deckTask task
 
 	// lyricsSource finds a track's lyrics on LRCLIB; tests replace it.
 	lyricsSource lyricsSource
@@ -265,6 +270,7 @@ func newApp() *app {
 	a := &app{
 		router:     ui.NewRouter(routeByID(routeHome).path("")),
 		player:     player.New(playerOptions()...),
+		deckPlayer: player.New(playerOptions()...),
 		settings:   settings.Defaults(),
 		openURL:    mygo.Shell.OpenExternal,
 		bundled:    proc.Bundled,
@@ -279,6 +285,11 @@ func newApp() *app {
 		statsRange: 14,
 		keyboard:   keyboardState{hintDelay: hintDelay},
 	}
+	a.deck.speed = 1
+	a.deck.volume = 80
+	a.deck.index = -1
+	a.deck.listOpen = true
+	a.deck.snapped = true
 	a.scrobble = newScrobbler()
 	a.playback = newPlayback(audio.NewURLs(resolveAudio(youtube.NewClient(youtube.Options{}))), a.settings.Volume)
 	a.cacheSongsText = strconv.Itoa(a.settings.CacheSongs)

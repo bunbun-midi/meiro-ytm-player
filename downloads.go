@@ -92,7 +92,17 @@ func (a *app) downloading(videoID string) bool {
 
 // canDownload reports whether a song can be downloaded or removed.
 func (a *app) canDownload(item youtube.MusicItem) bool {
-	return a.downloads.dir != "" && item.VideoID != "" && item.IsTrack()
+	return a.downloads.dir != "" && item.VideoID != "" && item.File == "" && item.IsTrack()
+}
+
+// downloadCurrent saves the track that is playing, the same as the button
+// beside Repeat.
+func (a *app) downloadCurrent() {
+	item := a.current
+	if !a.canDownload(item) || a.isDownloaded(item.VideoID) || a.downloading(item.VideoID) {
+		return
+	}
+	a.downloadSong(item)
 }
 
 // downloadSong saves a track to play offline.

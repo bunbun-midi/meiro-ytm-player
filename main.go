@@ -232,6 +232,7 @@ func (a *app) setup() {
 	}
 	a.applyOutputBuffer()
 	a.applyOutputDevice()
+	a.restoreDeck()
 	a.openAudioCache()
 	a.openArtworkCache()
 }

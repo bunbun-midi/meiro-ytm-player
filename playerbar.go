@@ -92,6 +92,15 @@ func (a *app) transport(c *ui.Context, size float32, gap float32) {
 		if m3.IconButton(c, spec).Clicked() {
 			a.downloadSong(item)
 		}
+		spec = small
+		spec.Icon, spec.Label, spec.Key = m3.IconPlaylist, "Deck", "deck"
+		spec.Toggle, spec.Selected = true, a.deck.open
+		spec.Disabled, spec.Loading = false, false
+		if m3.IconButton(c, spec).Clicked() {
+			a.deck.open = !a.deck.open
+			a.settings.DeckOpen = a.deck.open
+			a.saveSettings()
+		}
 	})
 }
 

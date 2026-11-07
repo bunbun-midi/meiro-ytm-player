@@ -174,6 +174,9 @@ type MusicItem struct {
 	// none. Artist is the first of them.
 	Artists string `json:"artists,omitempty"`
 	Album   string `json:"album,omitempty"`
+	// File is a track that lives on this computer. Playing it reads this
+	// path instead of asking YouTube for a stream.
+	File string `json:"file,omitempty"`
 	// Byline preserves the text runs and browse IDs for player navigation.
 	// It is immutable after parsing; a pointer keeps MusicItem comparable.
 	Byline *TrackByline `json:"byline,omitempty"`

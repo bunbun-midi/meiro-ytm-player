@@ -179,6 +179,21 @@ type Settings struct {
 	WaveformPlaced bool    `json:"waveformPlaced,omitempty"`
 	WaveformX      float64 `json:"waveformX,omitempty"`
 	WaveformY      float64 `json:"waveformY,omitempty"`
+	// DeckOpen shows the second player. DeckListOpen shows its playlist.
+	// DeckSnapped keeps that playlist attached to the button cluster, so
+	// dragging the cluster carries the playlist with it. The positions are
+	// the top left of each window, in DIPs. Deck is the playlist.
+	DeckOpen       bool        `json:"deckOpen"`
+	DeckListOpen   bool        `json:"deckListOpen"`
+	DeckSnapped    bool        `json:"deckSnapped"`
+	DeckPlaced     bool        `json:"deckPlaced,omitempty"`
+	DeckListPlaced bool        `json:"deckListPlaced,omitempty"`
+	DeckX          float64     `json:"deckX,omitempty"`
+	DeckY          float64     `json:"deckY,omitempty"`
+	DeckListX      float64     `json:"deckListX,omitempty"`
+	DeckListY      float64     `json:"deckListY,omitempty"`
+	DeckSnapUnder  bool        `json:"deckSnapUnder,omitempty"`
+	Deck           []DeckTrack `json:"deck,omitempty"`
 	// TargetBPMOn sets the speed of each new track so the tempo at that
 	// speed matches TargetBPM. Off, the speed stays where it was left.
 	TargetBPMOn bool `json:"targetBPM,omitempty"`
@@ -211,6 +226,17 @@ type Settings struct {
 }
 
 // TrayMark names one of the menu bar icon styles.
+// DeckTrack is one song on the second player's playlist. File is set for
+// a track that lives on this computer. VideoID is set for a YouTube track.
+type DeckTrack struct {
+	Title    string `json:"title,omitempty"`
+	Artist   string `json:"artist,omitempty"`
+	Album    string `json:"album,omitempty"`
+	Duration string `json:"duration,omitempty"`
+	VideoID  string `json:"videoId,omitempty"`
+	File     string `json:"file,omitempty"`
+}
+
 type TrayMark string
 
 const (
@@ -231,6 +257,7 @@ func Defaults() Settings {
 		MeterMid:      MeterColor(MeterMidHue, MeterMidChroma, MeterMidTone),
 		MeterHigh:     MeterColor(MeterHighHue, MeterHighChroma, MeterHighTone),
 		NoteDetection: false, Meters: true, MeterFPS: 30, BufferMS: 100,
+		DeckListOpen: true, DeckSnapped: true,
 	}
 }
 
