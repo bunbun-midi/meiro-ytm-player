@@ -164,12 +164,16 @@ type Settings struct {
 	MeterHigh string `json:"meterHigh,omitempty"`
 	RootNote  int    `json:"rootNote,omitempty"`
 	// NoteDetection names the bass, middle and high notes and estimates a
-	// song's key when it starts. Meters draws the spectrum and the level
-	// meter. Both run until turned off. MeterFPS is how often they draw:
-	// 15, 30 or 60. 0 means 60.
+	// song's key when it starts. It is off until turned on. Meters draws
+	// the spectrum and the level meter and runs until turned off. MeterFPS
+	// is how often they draw: 15, 30 or 60. 0 means 30.
 	NoteDetection bool `json:"noteDetection"`
 	Meters        bool `json:"meters"`
 	MeterFPS      int  `json:"meterFPS,omitempty"`
+	// BufferMS is how much audio the playback device keeps ready, in
+	// milliseconds: 50, 100, 150 or 200. 0 means 100. A larger buffer
+	// hides a late mix and answers a little later.
+	BufferMS int `json:"bufferMS,omitempty"`
 	// WaveformPlaced is a waveform panel the listener has dragged.
 	// WaveformX and WaveformY are where its top left sits, in DIPs.
 	WaveformPlaced bool    `json:"waveformPlaced,omitempty"`
@@ -226,7 +230,7 @@ func Defaults() Settings {
 		MeterLow:      MeterColor(MeterLowHue, MeterLowChroma, MeterLowTone),
 		MeterMid:      MeterColor(MeterMidHue, MeterMidChroma, MeterMidTone),
 		MeterHigh:     MeterColor(MeterHighHue, MeterHighChroma, MeterHighTone),
-		NoteDetection: true, Meters: true, MeterFPS: 60,
+		NoteDetection: false, Meters: true, MeterFPS: 30, BufferMS: 100,
 	}
 }
 
@@ -523,6 +527,11 @@ func Parse(data []byte) (Settings, error) {
 	case 15, 30, 60:
 	default:
 		read.MeterFPS = defaults.MeterFPS
+	}
+	switch read.BufferMS {
+	case 50, 100, 150, 200:
+	default:
+		read.BufferMS = defaults.BufferMS
 	}
 	return read, nil
 }

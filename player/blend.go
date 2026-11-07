@@ -266,15 +266,25 @@ func (f *pcmFan) compact() {
 	f.base += drop
 }
 
-// voiceMix is the main pitch and the second one, locked to the same output
-// frame. Both read one fan of the decoded PCM, and both run for the whole
-// track: starting the second one later would miss the samples the first had
-// already taken, and stopping it would let it drift. Silence is a gain of
-// zero. While that gain is zero the second voice is held at 0 st, so its
-// stretcher is not added to the sound the listener hears.
+// catchUp forgets source the second voice has not read once that voice is
+// silent, so the shared buffer does not keep the rest of the song.
+func (f *pcmFan) catchUp() {
+	if f.pos[1] < f.pos[0] {
+		f.pos[1] = f.pos[0]
+	}
+	f.compact()
+}
+
+// voiceMix is the main pitch and the second one. Both can read one fan of
+// the decoded PCM. While the second voice is silent it is not read and its
+// stretcher does not run; the fan drops the source it will not use. Opening
+// the fader starts that voice from the source position the main voice has
+// reached. While a fade is still moving, both voices run and stay on the
+// same moment of the recording.
 type voiceMix struct {
 	main *rateReader
 	oct  *rateReader
+	fan  *pcmFan
 	src  io.Reader
 	seen uint64
 	live atomic.Pointer[blendLive]
@@ -283,6 +293,9 @@ type voiceMix struct {
 	scratch     [8192]byte
 	mainG, octG float64
 	ready       bool
+	// octHeld is set while the second voice is fully silent and is not
+	// being read. The next time it is audible, its reader starts clean.
+	octHeld bool
 	// onJump runs on the audio thread after a seek has discarded both
 	// voices' buffers, before the samples from the new position are read.
 	onJump func()
@@ -305,7 +318,7 @@ func newVoiceMix(src io.Reader, speed, pitch float64, stretch Stretch, blend Ble
 	rel := clampVoice(pitch + blend.Rel)
 	oct := newRateReader(fan.branch(1), newRateControl(speed, rel))
 	oct.set(speed, rel, stretch)
-	m := &voiceMix{main: main, oct: oct, src: src}
+	m := &voiceMix{main: main, oct: oct, fan: fan, src: src}
 	m.setBlend(blend)
 	return m
 }
@@ -355,6 +368,7 @@ func (m *voiceMix) Read(p []byte) (int, error) {
 				m.octQ = byteQueue{}
 				m.main.resetJump()
 				m.oct.resetJump()
+				m.octHeld = false
 				m.seen = ep
 				if m.onJump != nil {
 					m.onJump()
@@ -362,10 +376,50 @@ func (m *voiceMix) Read(p []byte) (int, error) {
 			}
 		}
 		_, wantOct := m.gains()
-		// A silent second voice stays at the recording's pitch. Its samples are
-		// multiplied by zero, and keeping it out of the stretcher means a
-		// glitch there cannot reach the mix.
-		m.oct.flatPitch = wantOct == 0 && m.octG < 1e-6
+		// A silent second voice stays at the recording's pitch while its
+		// gain is still settling. Once the gain is zero it is not read.
+		silent := wantOct == 0 && m.octG < 1e-6
+		m.oct.flatPitch = silent
+		if silent {
+			if !m.octHeld {
+				m.octQ = byteQueue{}
+				m.octHeld = true
+			}
+			errMain := m.mainQ.fill(m.main, n, m.scratch[:])
+			if errors.Is(errMain, errJumped) {
+				m.mainQ = byteQueue{}
+				m.octQ = byteQueue{}
+				m.main.resetJump()
+				m.oct.resetJump()
+				m.octHeld = false
+				if m.onJump != nil {
+					m.onJump()
+				}
+				continue
+			}
+			if m.fan != nil {
+				m.fan.catchUp()
+			}
+			have := m.mainQ.buffered()
+			have -= have % frameBytes
+			if have == 0 {
+				if errMain != nil {
+					return 0, errMain
+				}
+				return 0, nil
+			}
+			m.mix(p[:have], m.mainQ.peek(have), nil)
+			m.mainQ.drop(have)
+			if have < n && errMain != nil {
+				return have, errMain
+			}
+			return have, nil
+		}
+		if m.octHeld {
+			m.octQ = byteQueue{}
+			m.oct.resetJump()
+			m.octHeld = false
+		}
 		errMain := m.mainQ.fill(m.main, n, m.scratch[:])
 		errOct := m.octQ.fill(m.oct, n, m.scratch[:])
 		if errors.Is(errMain, errJumped) || errors.Is(errOct, errJumped) {
@@ -429,7 +483,10 @@ func (m *voiceMix) mix(dst, main, oct []byte) {
 		m.mainG += (wantMain - m.mainG) * pitchSlew
 		m.octG += (wantOct - m.octG) * pitchSlew
 		ml, mr := frameAt(main, i)
-		ol, orr := frameAt(oct, i)
+		ol, orr := 0.0, 0.0
+		if oct != nil {
+			ol, orr = frameAt(oct, i)
+		}
 		left, right := m.limit.apply(ml*m.mainG+ol*m.octG, mr*m.mainG+orr*m.octG)
 		putFrame(dst[i*frameBytes:], left, right)
 	}

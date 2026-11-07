@@ -498,6 +498,15 @@ func (a *app) meterHue(c *ui.Context, name string, chroma, tone float64, field *
 	})
 }
 
+func (a *app) applyOutputBuffer() {
+	if a.player == nil {
+		return
+	}
+	if err := a.player.SetOutputBuffer(a.settings.BufferMS); err != nil {
+		log.Printf("playback buffer: %v", err)
+	}
+}
+
 func (a *app) applyOutputDevice() {
 	if err := a.player.UseOutputDevice(a.settings.OutputDevice); err != nil {
 		log.Printf("output device: %v", err)
@@ -529,6 +538,22 @@ func (a *app) soundCard(c *ui.Context) {
 				a.settings.SeekFade = on
 				a.applySeekFade()
 				a.saveSettings()
+			}
+		})
+		ui.Row(c).Gap(16).AlignItems(ui.Center).Wrap().Children(func() {
+			settingLabel(c, "Playback buffer", "How much audio is kept ready.").Grow(1)
+			sizes := []int{50, 100, 150, 200}
+			labels := []string{"50 ms", "100 ms", "150 ms", "200 ms"}
+			picked := 1
+			for i, size := range sizes {
+				if size == a.settings.BufferMS {
+					picked = i
+				}
+			}
+			if m3.ButtonGroup(c, "buffer-ms", &picked, labels, nil) {
+				a.settings.BufferMS = sizes[picked]
+				a.saveSettings()
+				a.applyOutputBuffer()
 			}
 		})
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {

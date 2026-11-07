@@ -230,6 +230,7 @@ func (a *app) setup() {
 		a.outputDevices = player.OutputDevices
 		a.refreshOutputDevices()
 	}
+	a.applyOutputBuffer()
 	a.applyOutputDevice()
 	a.openAudioCache()
 	a.openArtworkCache()

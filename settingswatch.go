@@ -265,6 +265,9 @@ func (a *app) applyReloadedSettings(previous settings.Settings) {
 	if s.OutputDevice != previous.OutputDevice {
 		a.applyOutputDevice()
 	}
+	if s.BufferMS != previous.BufferMS {
+		a.applyOutputBuffer()
+	}
 	if s.BPMDetection != previous.BPMDetection {
 		a.beatTask.stop()
 		a.beats = beatState{}

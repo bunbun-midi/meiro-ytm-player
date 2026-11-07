@@ -8,6 +8,7 @@ import (
 
 func TestNoteReadoutSitsUnderTheMeters(t *testing.T) {
 	a, _ := playbackApp(t)
+	a.settings.NoteDetection = true
 	tt := ui.NewTester(a.view, 1280, 1800)
 	tt.Frame()
 	if err := tt.Click("Playback"); err != nil {
@@ -79,6 +80,7 @@ func TestNoteReadoutSitsUnderTheMeters(t *testing.T) {
 
 func TestMetersAndNotesCanBeHidden(t *testing.T) {
 	a, _ := playbackApp(t)
+	a.settings.NoteDetection = true
 	a.settings.Meters = false
 	tt := ui.NewTester(a.view, 1280, 1800)
 	tt.Frame()
@@ -125,17 +127,30 @@ func TestNoteDetectionAndMeterRateAreInSoundSettings(t *testing.T) {
 	a.router.Push("/settings")
 	tt := ui.NewTester(a.view, 1000, 4400)
 	tt.Frame()
-	for _, text := range []string{"Note detection on", "Meters on", "15 fps", "30 fps", "60 fps"} {
+	for _, text := range []string{"Playback buffer", "50 ms", "100 ms", "150 ms", "200 ms", "Note detection on", "Meters on", "15 fps", "30 fps", "60 fps"} {
 		if !tt.HasText(text) {
 			t.Fatalf("missing %q in %q", text, tt.Texts())
 		}
+	}
+	if a.settings.NoteDetection {
+		t.Fatal("note detection starts on")
+	}
+	if a.settings.BufferMS != 100 {
+		t.Fatalf("buffer %d", a.settings.BufferMS)
 	}
 	if err := tt.Click("Note detection on"); err != nil {
 		t.Fatal(err)
 	}
 	tt.Frame()
-	if a.settings.NoteDetection {
-		t.Fatal("note detection stayed on")
+	if !a.settings.NoteDetection {
+		t.Fatal("note detection stayed off")
+	}
+	if err := tt.Click("200 ms"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Frame()
+	if a.settings.BufferMS != 200 {
+		t.Fatalf("buffer %d", a.settings.BufferMS)
 	}
 	if err := tt.Click("Meters on"); err != nil {
 		t.Fatal(err)

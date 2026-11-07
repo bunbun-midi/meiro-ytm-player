@@ -59,7 +59,7 @@ func (a *app) meterFrameRate() int {
 	case 15, 30, 60:
 		return a.settings.MeterFPS
 	default:
-		return 60
+		return 30
 	}
 }
 

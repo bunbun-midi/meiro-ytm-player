@@ -35,6 +35,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Note detection starts off.** Settings → Sound → Note detection is off until it is turned on, so the note readout, the keyboard and the key estimate do not run.
+- **A steadier playback buffer.** Settings → Sound → Playback buffer chooses 50, 100, 150 or 200 ms and starts at 100 ms. The device used to keep 50 ms, and about a fifth of a second of audio was decoded ahead of it. It now keeps twice that ready at the default, so a late mix is less likely to drop out.
+- **The meters start at 30 frames a second.** Settings → Sound → Meter rate still offers 15, 30 and 60. The keyboard, when note detection is on, draws at the same rate.
+- **A closed second pitch does no work.** While that fader is closed, the second voice is not read or shifted. Opening it starts the voice from the current moment in the song.
+
 - **A playback slider sits closer to its label.** The title and the slider of each control in the playback panel have less space between them.
 - **The level meter follows the sound.** It sits to the left of the spectrum, rises with the peak and holds it long enough to see. It fades from purple at the quiet end to blue-green in the middle and light green at the peaks. Settings → Sound sets those three colours.
 - **The navigation rail stays compact.** Its menu button opens the queue beside it, on Home, Search, Explore, Library, Playlists and Downloads. Each row is the artist, the title, the length and the album, and the queue's right edge sets how wide it is.

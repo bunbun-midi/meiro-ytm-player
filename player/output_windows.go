@@ -39,14 +39,9 @@ const (
 	rpcDisconnected    = 0x80010108
 	rpcChangedMode     = 0x80010106
 
-	// wasapiBuffer is the shared buffer, in 100-nanosecond units. 50 ms
-	// matches the period oto uses and is long enough to hide a late mix.
-	wasapiBuffer = 500_000
-
-	// outputQueue is how much decoded PCM one player may hold ahead of the
-	// device. The render thread mixes from this, so stopping a stream only
-	// has to close the pipe and wait for the reader to notice.
-	outputQueue = bytesPerSecond / 5
+	// wasapiBufferHNS is one millisecond in the 100-nanosecond units
+	// IAudioClient.Initialize uses for its shared buffer.
+	wasapiBufferHNS = 10_000
 )
 
 var (
@@ -379,7 +374,7 @@ func openRender(id string, event windows.Handle) (*renderStream, error) {
 		uintptr(client),
 		0, // AUDCLNT_SHAREMODE_SHARED
 		uintptr(streamFlags),
-		uintptr(wasapiBuffer),
+		uintptr(bufferMS()*wasapiBufferHNS),
 		0,
 		uintptr(unsafe.Pointer(&format)),
 		0,
@@ -421,8 +416,9 @@ func stopClient(client unsafe.Pointer) {
 }
 
 type deviceRequest struct {
-	id   string
-	done chan error
+	id    string
+	force bool
+	done  chan error
 }
 
 type errBox struct{ err error }
@@ -573,14 +569,29 @@ func (d *wasapiDevice) drainPending() {
 	if pend == nil {
 		return
 	}
-	pend.done <- d.switchTo(pend.id)
+	pend.done <- d.switchTo(pend)
 }
 
-func (d *wasapiDevice) switchTo(id string) error {
-	if d.client != nil && id == d.requested {
+func (d *wasapiDevice) switchTo(req *deviceRequest) error {
+	if d.client != nil && req.id == d.requested && !req.force {
 		return nil
 	}
-	return d.reopen(id)
+	return d.reopen(req.id)
+}
+
+// SetBuffer reopens the client at the buffer length last stored. The
+// streams already playing keep their queues.
+func (d *wasapiDevice) SetBuffer() error {
+	d.call.Lock()
+	defer d.call.Unlock()
+	done := make(chan error, 1)
+	d.pendMu.Lock()
+	d.pending = &deviceRequest{id: d.requested, force: true, done: done}
+	d.pendMu.Unlock()
+	if d.event != 0 {
+		windows.SetEvent(d.event)
+	}
+	return <-done
 }
 
 func (d *wasapiDevice) reopen(id string) error {
@@ -714,7 +725,7 @@ func (d *wasapiDevice) newPlayer(r io.Reader) output {
 		r:        r,
 		volume:   1,
 		readDone: make(chan struct{}),
-		buf:      make([]byte, 0, outputQueue),
+		buf:      make([]byte, 0, outputQueueBytes()),
 	}
 	p.cond = sync.NewCond(&p.mu)
 	d.mu.Lock()
@@ -763,7 +774,7 @@ func (p *wasapiPlayer) readLoop() {
 	scratch := make([]byte, 8192)
 	for {
 		p.mu.Lock()
-		for !p.quit && len(p.buf) >= outputQueue {
+		for !p.quit && len(p.buf) >= outputQueueBytes() {
 			p.cond.Wait()
 		}
 		quit := p.quit

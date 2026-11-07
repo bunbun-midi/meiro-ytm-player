@@ -62,15 +62,15 @@ func TestMeterColoursRunFromPurpleToGreen(t *testing.T) {
 	if bad, err := Parse([]byte(`{"rootNote":14}`)); err != nil || bad.RootNote != 0 {
 		t.Fatalf("root %d %v", bad.RootNote, err)
 	}
-	if !fresh.NoteDetection || !fresh.Meters || fresh.MeterFPS != 60 {
+	if fresh.NoteDetection || !fresh.Meters || fresh.MeterFPS != 30 || fresh.BufferMS != 100 {
 		t.Fatalf("detection defaults %+v", fresh)
 	}
-	off, err := Parse([]byte(`{"noteDetection":false,"meters":false,"meterFPS":15}`))
-	if err != nil || off.NoteDetection || off.Meters || off.MeterFPS != 15 {
-		t.Fatalf("turned off %+v %v", off, err)
+	off, err := Parse([]byte(`{"noteDetection":true,"meters":false,"meterFPS":15,"bufferMS":200}`))
+	if err != nil || !off.NoteDetection || off.Meters || off.MeterFPS != 15 || off.BufferMS != 200 {
+		t.Fatalf("saved sound options %+v %v", off, err)
 	}
-	if odd, err := Parse([]byte(`{"meterFPS":12}`)); err != nil || odd.MeterFPS != 60 {
-		t.Fatalf("fps %d %v", odd.MeterFPS, err)
+	if odd, err := Parse([]byte(`{"meterFPS":12,"bufferMS":80}`)); err != nil || odd.MeterFPS != 30 || odd.BufferMS != 100 {
+		t.Fatalf("fps %d buffer %d %v", odd.MeterFPS, odd.BufferMS, err)
 	}
 }
 

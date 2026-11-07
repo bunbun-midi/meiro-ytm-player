@@ -112,7 +112,7 @@ func (a *app) pitchKeys(c *ui.Context, root int, tones player.Tones) {
 	ui.Box(c).Height(56).FillWidth().Radius(m3.ExtraSmall).Clip().
 		Background(sc.SurfaceContainerHighest).Border(1, sc.OutlineVariant).Label("Pitch classes").
 		Draw(func(p *ui.Painter, r ui.Rect) {
-			p.AnimationFrameRate(30)
+			p.AnimationFrameRate(float32(a.meterFrameRate()))
 			paintPitchKeys(p, r, root, tones, low, mid, high, sc.Surface, sc.OnSurface, sc.OutlineVariant, sc.Primary)
 		})
 }
