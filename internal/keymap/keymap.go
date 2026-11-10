@@ -16,25 +16,30 @@ type Action string
 
 // The actions with a shortcut.
 const (
-	PlayPause   Action = "playPause"
-	Previous    Action = "previous"
-	Next        Action = "next"
-	VolumeUp    Action = "volumeUp"
-	VolumeDown  Action = "volumeDown"
-	Mute        Action = "mute"
-	Shuffle     Action = "shuffle"
-	Repeat      Action = "repeat"
-	Download    Action = "download"
-	Search      Action = "search"
-	Home        Action = "home"
-	Explore     Action = "explore"
-	Library     Action = "library"
-	Settings    Action = "settings"
-	Refresh     Action = "refresh"
-	ClosePlayer Action = "closePlayer"
-	ZoomIn      Action = "zoomIn"
-	ZoomOut     Action = "zoomOut"
-	ResetZoom   Action = "resetZoom"
+	PlayPause     Action = "playPause"
+	Previous      Action = "previous"
+	Next          Action = "next"
+	VolumeUp      Action = "volumeUp"
+	VolumeDown    Action = "volumeDown"
+	SpeedDown     Action = "speedDown"
+	SpeedUp       Action = "speedUp"
+	DeckPlayPause Action = "deckPlayPause"
+	DeckPrevious  Action = "deckPrevious"
+	DeckNext      Action = "deckNext"
+	Mute          Action = "mute"
+	Shuffle       Action = "shuffle"
+	Repeat        Action = "repeat"
+	Download      Action = "download"
+	Search        Action = "search"
+	Home          Action = "home"
+	Explore       Action = "explore"
+	Library       Action = "library"
+	Settings      Action = "settings"
+	Refresh       Action = "refresh"
+	ClosePlayer   Action = "closePlayer"
+	ZoomIn        Action = "zoomIn"
+	ZoomOut       Action = "zoomOut"
+	ResetZoom     Action = "resetZoom"
 )
 
 // Binding is a key with the modifiers held for it. Cmd is the platform's
@@ -84,6 +89,11 @@ var Actions = []Info{
 	{Next, "Next track", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyL}}},
 	{VolumeUp, "Volume up", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyI}}},
 	{VolumeDown, "Volume down", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyO}}},
+	{SpeedDown, "Slow down", "Playback", []Binding{{Cmd: true, Mods: ui.Alt | ui.Shift, Key: ui.KeyW}}},
+	{SpeedUp, "Speed up", "Playback", []Binding{{Cmd: true, Mods: ui.Alt | ui.Shift, Key: ui.KeyE}}},
+	{DeckPlayPause, "Deck play or pause", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.Key1}}},
+	{DeckPrevious, "Deck previous", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.Key2}}},
+	{DeckNext, "Deck next", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.Key3}}},
 	{Mute, "Mute", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyM}}},
 	{Shuffle, "Shuffle", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyS}}},
 	{Repeat, "Repeat", "Playback", []Binding{{Cmd: true, Mods: ui.Shift, Key: ui.KeyR}}},

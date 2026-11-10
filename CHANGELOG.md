@@ -8,6 +8,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Double-click a deck slider to reset it.** Speed returns to 1.00×, pitch returns to 0, and the crossfader returns to the middle.
+- **Deck playback shortcuts.** Deck play or pause is Ctrl+Shift+1, Deck previous is Ctrl+Shift+2, and Deck next is Ctrl+Shift+3.
+- **A larger deck.** The button to the left of the up triangle grows the deck to 1.6× and returns it to its usual size. The playlist can be resized from its right and bottom edges, and its width snaps to the deck's width.
+
+- **Volume and speed shortcuts repeat while held.** Volume up and Volume down keep moving while the keys are held. Slow down is Ctrl+Alt+Shift+W and Speed up is Ctrl+Alt+Shift+E. Settings → Sound → Key repeat sets how often a held one steps, and Speed step sets how much the speed shortcuts move.
+- **The deck pitch shows semitones.** The number reads +12 or -5. Hold Alt and drag the pitch slider to move it by whole semitones.
+
+- **The deck playlist starts under the buttons.** It also snaps above them, below them, or to their right, and travels with them while it is snapped.
+- **A crossfader on the deck.** The middle plays the main player and the deck together, each at its own volume. Toward Main, the deck turns down. Toward Deck, the main player turns down.
+- **Deck rows read Artist - Title.**
+- **Speed and pitch numbers under the sliders.** The triangle to the left of the playlist button shows them.
+- **Ctrl-drag on the deck.** Holding Ctrl while dragging a deck slider moves it by the Ctrl-drag factor in Settings → Sound, the same factor as the speed slider.
+- **Bass on the deck.** A small switch and a slider set the deck's own dynamic bass boost.
+- **A parametric equaliser on the deck.** Drag a point to set its frequency and gain. Hold Ctrl and drag it to set its Q. A click on an empty part of the curve adds a point, and a right-click removes one. The switch puts the curve after the bass boost, or before it. Both players use the same curve, and a curve with no gain does no work.
+
 - **Download the song from the keyboard.** Settings → Keyboard → Download the song does what the player bar's Download button does. It starts as Ctrl+Shift+D.
 - **Play a file from this computer.** Drop an audio file on the queue beside the rail. It joins that queue and Up Next, and plays from the file. Other files in the drop are left out.
 - **Hear a second track.** Deck, beside Download, opens a small dark player with a green readout and its own playlist. Right-click a track and choose Add to deck. Drag the playlist free, or leave it against the buttons so it travels with them. It has its own position, volume, speed and pitch, and it plays together with the main player.
@@ -39,6 +54,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Deck sliders no longer show a Ctrl-drag tip.** Holding Ctrl still moves them by the Ctrl-drag factor.
+- **The deck's buttons are icons.** Previous, play, pause, stop and next are drawn as symbols, centered on the button.
+- **A flat equaliser does no work.** While every band of the old equaliser sits at 0 dB, those filters are left out of the path to the speakers. Moving a band brings them back.
+
 - **Note detection starts off.** Settings → Sound → Note detection is off until it is turned on, so the note readout, the keyboard and the key estimate do not run.
 - **A steadier playback buffer.** Settings → Sound → Playback buffer chooses 50, 100, 150 or 200 ms and starts at 100 ms. The device used to keep 50 ms, and about a fifth of a second of audio was decoded ahead of it. It now keeps twice that ready at the default, so a late mix is less likely to drop out.
 - **The meters start at 30 frames a second.** Settings → Sound → Meter rate still offers 15, 30 and 60. The keyboard, when note detection is on, draws at the same rate.
@@ -52,6 +71,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **The deck's time and playhead move while it plays.** They move when the main player is idle too, and the next deck track starts when one ends. The deck plays through the same player as the main one.
 - **Seeking continues from audio that is already decoded.** The playhead cuts there instead of restarting the decoder, so a seek lands the way it does in a DJ program. A seek past what has been decoded still restarts it.
 - **Normal speed and pitch play the recording as it is.** The time-stretch stays out of the sound until the speed or the pitch moves, and a silent second voice is not passed through it either. A moment with no samples ready no longer stops the track.
 - **A saved playlist shows every song.** Opening one on Playlists lists the whole playlist, and the list scrolls to the end of it. Click the name to close it, and click again to open it.

@@ -60,7 +60,7 @@ var settingsRows = []settingsRow{
 
 	{key: "h-look", heading: "Appearance and sound"},
 	{key: "appearance", search: "theme appearance system light dark colour color colours colors violet indigo blue sky teal green lime amber orange red rose orchid hue palette tonal spot vibrant expressive neutral monochrome artwork dynamic matugen source", card: (*app).appearanceCard},
-	{key: "sound", search: "sound audio output device speakers headphones normalize loudness logarithmic equaliser volume bungee phase vocoder overlap-add time stretch speed ctrl drag fine bpm tempo beat measure detection download folder format mp3 m4a opus flac bass boost dynamic note detection meters spectrum level frame rate fps key", card: (*app).soundCard},
+	{key: "sound", search: "sound audio output device speakers headphones normalize loudness logarithmic equaliser volume bungee phase vocoder overlap-add time stretch speed ctrl drag fine key repeat speed step bpm tempo beat measure detection download folder format mp3 m4a opus flac bass boost dynamic note detection meters spectrum level frame rate fps key", card: (*app).soundCard},
 
 	{key: "h-playback", heading: "Playback"},
 	{key: "playback", search: "auto skip disliked songs thumbs down", card: (*app).playbackCard},
@@ -68,7 +68,7 @@ var settingsRows = []settingsRow{
 
 	{key: "h-system", heading: "System"},
 	{key: "desktop", search: "desktop linux notifications discord rich presence activity status tray icon wordmark o mark low key subtle notch macbook lyrics", card: (*app).desktopCard},
-	{key: "keyboard", search: "keyboard shortcuts keys global download the song", card: (*app).keyboardCard},
+	{key: "keyboard", search: "keyboard shortcuts keys global download the song slow down speed up volume deck play previous next", card: (*app).keyboardCard},
 
 	{key: "h-data", heading: "Storage and privacy"},
 	{key: "cache", search: "storage cache playback downloads", card: (*app).playbackCacheCard},
@@ -650,7 +650,7 @@ func (a *app) soundCard(c *ui.Context) {
 			}
 		})
 		ui.Column(c).Gap(8).Children(func() {
-			settingLabel(c, "Ctrl-drag", "How far the speed slider moves while Ctrl is held, compared with a normal drag.")
+			settingLabel(c, "Ctrl-drag", "How far the speed slider and the deck sliders move while Ctrl is held, compared with a normal drag.")
 			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
 				value := settings.ClampSpeedFine(a.settings.SpeedFine)
 				slider := m3.Slider(c, &value, settings.MinSpeedFine, settings.MaxSpeedFine, m3.SliderSpec{
@@ -662,6 +662,36 @@ func (a *app) soundCard(c *ui.Context) {
 				}
 				m3.EmphasizedText(c, m3.TitleMedium, strconv.FormatFloat(settings.ClampSpeedFine(a.settings.SpeedFine), 'f', 2, 64)+"×").
 					Width(56).Shrink(0).TextAlign(ui.End).TextColor(sc.OnSurface)
+			})
+		})
+		ui.Column(c).Gap(8).Children(func() {
+			settingLabel(c, "Key repeat", "How often Volume up, Volume down, Slow down and Speed up repeat while their keys are held.")
+			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+				value := float64(settings.ClampKeyRepeat(a.settings.KeyRepeatMS))
+				slider := m3.Slider(c, &value, settings.MinKeyRepeat, settings.MaxKeyRepeat, m3.SliderSpec{
+					Label: "Key repeat", Thickness: 16, Step: 10, Key: "key-repeat",
+				}).Grow(1)
+				if slider.Changed() {
+					a.settings.KeyRepeatMS = settings.ClampKeyRepeat(int(math.Round(value/10) * 10))
+					a.saveSettings()
+				}
+				m3.EmphasizedText(c, m3.TitleMedium, strconv.Itoa(settings.ClampKeyRepeat(a.settings.KeyRepeatMS))+" ms").
+					Width(64).Shrink(0).TextAlign(ui.End).TextColor(sc.OnSurface)
+			})
+		})
+		ui.Column(c).Gap(8).Children(func() {
+			settingLabel(c, "Speed step", "How much Slow down and Speed up change the playback speed.")
+			ui.Row(c).Gap(12).AlignItems(ui.Center).Children(func() {
+				value := settings.ClampSpeedStep(a.settings.SpeedStep)
+				slider := m3.Slider(c, &value, settings.MinSpeedStep, settings.MaxSpeedStep, m3.SliderSpec{
+					Label: "Speed step", Thickness: 16, Step: 0.001, Key: "speed-step",
+				}).Grow(1)
+				if slider.Changed() {
+					a.settings.SpeedStep = settings.ClampSpeedStep(math.Round(value*1000) / 1000)
+					a.saveSettings()
+				}
+				m3.EmphasizedText(c, m3.TitleMedium, strconv.FormatFloat(settings.ClampSpeedStep(a.settings.SpeedStep), 'f', 3, 64)+"×").
+					Width(72).Shrink(0).TextAlign(ui.End).TextColor(sc.OnSurface)
 			})
 		})
 		ui.Row(c).Gap(16).AlignItems(ui.Center).Children(func() {

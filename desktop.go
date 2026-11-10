@@ -666,7 +666,7 @@ func (a *app) syncGlobalKeys() {
 		}
 		act := keymap.Action(action)
 		err := mygo.GlobalShortcut.Register(acc, func() {
-			a.update(func() { a.perform(act) })
+			a.update(func() { a.globalShortcut(act) })
 		})
 		if err != nil {
 			log.Printf("global shortcut %s: %v", acc, err)

@@ -290,6 +290,12 @@ func newApp() *app {
 	a.deck.index = -1
 	a.deck.listOpen = true
 	a.deck.snapped = true
+	a.deck.snapUnder = true
+	a.deck.cross = 0.5
+	a.deck.bassDB = 6
+	a.deck.eqAfter = true
+	a.deck.eq = settings.DefaultParametric()
+	a.deck.eqIndex = -1
 	a.scrobble = newScrobbler()
 	a.playback = newPlayback(audio.NewURLs(resolveAudio(youtube.NewClient(youtube.Options{}))), a.settings.Volume)
 	a.cacheSongsText = strconv.Itoa(a.settings.CacheSongs)

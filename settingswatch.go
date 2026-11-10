@@ -203,12 +203,27 @@ func (a *app) reloadSettings(data []byte) {
 // work: the next frame reads them from a.settings.
 func (a *app) applyReloadedSettings(previous settings.Settings) {
 	s := &a.settings
-	if s.Volume != previous.Volume || s.LogVolume != previous.LogVolume {
-		a.volume = s.Volume
-		if a.volume > 0 {
-			a.muted = a.volume
+	if s.Volume != previous.Volume || s.LogVolume != previous.LogVolume || s.DeckCrossfade != previous.DeckCrossfade {
+		if s.Volume != previous.Volume || s.LogVolume != previous.LogVolume {
+			a.volume = s.Volume
+			if a.volume > 0 {
+				a.muted = a.volume
+			}
 		}
-		a.player.SetVolume(playbackVolume(a.volume, a.loudness, a.loudnessOK && s.NormalizeLoudness, s.LogVolume))
+		if s.DeckCrossfade != previous.DeckCrossfade {
+			a.deck.cross = min(max(s.DeckCrossfade, 0), 1)
+		}
+		a.applyOutputVolumes()
+	}
+	if s.DeckBassOn != previous.DeckBassOn || s.DeckBassDB != previous.DeckBassDB {
+		a.deck.bassOn = s.DeckBassOn
+		a.deck.bassDB = settings.ClampBassBoost(s.DeckBassDB)
+		a.applyDeckBass()
+	}
+	if s.ParametricAfter != previous.ParametricAfter || !eqBandsEqual(s.Parametric, previous.Parametric) {
+		a.deck.eqAfter = s.ParametricAfter
+		a.deck.eq = append([]settings.EQBand(nil), s.Parametric...)
+		a.applyParametric()
 	}
 	if s.NormalizeLoudness != previous.NormalizeLoudness {
 		a.applyLoudness()
@@ -317,4 +332,10 @@ func (a *app) applyReloadedSettings(previous settings.Settings) {
 		a.history = history.Trim(a.history, a.historyLimit())
 		a.saveHistory()
 	}
+}
+
+func eqBandsEqual(a, b []settings.EQBand) bool {
+	return slices.EqualFunc(a, b, func(x, y settings.EQBand) bool {
+		return x.Freq == y.Freq && x.Gain == y.Gain && x.Q == y.Q
+	})
 }

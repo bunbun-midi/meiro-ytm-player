@@ -79,6 +79,10 @@ type Player struct {
 	// bassOn and bassDB are the dynamic bass boost. Guarded by ctl.
 	bassOn bool
 	bassDB float64
+	// para is the parametric curve, and paraAfter says it follows the bass
+	// boost. Guarded by ctl. A curve with no gain is not run.
+	para      []EQPoint
+	paraAfter bool
 	// speed is how fast streams play, 1 for their own pace, and pitch is
 	// how far their key sits from the recording, in semitones. stretch is
 	// which time-stretch the speed uses. Written under mu. The audio thread
@@ -210,11 +214,12 @@ func (p *Player) PreloadContext(ctx context.Context, tag, url string) error {
 	// own pace either way.
 	p.ctl.Lock()
 	eq, bassOn, bassDB := p.eqBands, p.bassOn, p.bassDB
+	para, paraAfter := append([]EQPoint(nil), p.para...), p.paraAfter
 	p.ctl.Unlock()
 	p.mu.Lock()
 	speed, pitch, stretch := p.speed, p.pitch, p.stretch
 	p.mu.Unlock()
-	next, err := p.decode(ffmpeg, url, 0, eq, bassOn, bassDB, speed, pitch, stretch)
+	next, err := p.decode(ffmpeg, url, 0, eq, bassOn, bassDB, para, paraAfter, speed, pitch, stretch)
 	if err != nil {
 		return err
 	}
@@ -484,6 +489,46 @@ func (p *Player) SetBass(on bool, db float64) {
 	}
 	if p.next != nil && p.next.bass != nil {
 		p.next.bass.Set(on, db)
+	}
+	p.mu.Unlock()
+}
+
+// Parametric returns the curve last published, and whether it follows the
+// bass boost. Peaks with no gain are left out.
+func (p *Player) Parametric() ([]EQPoint, bool) {
+	p.ctl.Lock()
+	defer p.ctl.Unlock()
+	return append([]EQPoint(nil), p.para...), p.paraAfter
+}
+
+// SetParametric publishes the parametric curve. afterBass puts it after the
+// dynamic bass boost; otherwise it comes first. A nil or all-zero curve is
+// not run. The change reaches the stream playing and the one preloaded
+// without restarting either.
+func (p *Player) SetParametric(points []EQPoint, afterBass bool) {
+	clean := make([]EQPoint, 0, len(points))
+	for _, point := range points {
+		if math.IsNaN(point.FreqHz) || math.IsNaN(point.GainDB) || math.IsNaN(point.Q) {
+			continue
+		}
+		point.FreqHz = min(max(point.FreqHz, 20), 20000)
+		point.GainDB = min(max(point.GainDB, -12), 12)
+		if point.Q <= 0 {
+			point.Q = 1
+		}
+		point.Q = min(point.Q, 10)
+		clean = append(clean, point)
+	}
+	p.ctl.Lock()
+	defer p.ctl.Unlock()
+	p.para = clean
+	p.paraAfter = afterBass
+	p.mu.Lock()
+	if p.session != nil && p.session.para != nil {
+		p.session.para.Set(clean, afterBass)
+	}
+	if p.next != nil && p.next.para != nil {
+		p.next.para.Set(clean, afterBass)
 	}
 	p.mu.Unlock()
 }
@@ -848,7 +893,7 @@ func (p *Player) start(ctx context.Context, url string, at time.Duration, paused
 	p.mu.Lock()
 	speed, pitch, stretch := p.speed, p.pitch, p.stretch
 	p.mu.Unlock()
-	s, err := p.decode(ffmpeg, url, at, p.eqBands, p.bassOn, p.bassDB, speed, pitch, stretch)
+	s, err := p.decode(ffmpeg, url, at, p.eqBands, p.bassOn, p.bassDB, p.para, p.paraAfter, speed, pitch, stretch)
 	if err != nil {
 		return err
 	}
@@ -875,7 +920,7 @@ func (p *Player) start(ctx context.Context, url string, at time.Duration, paused
 // session's reader stretches and shifts the PCM as it reaches the output.
 // The session has no output yet: start gives it one, and a handoff takes over
 // the one before it.
-func (p *Player) decode(ffmpeg, url string, at time.Duration, eq []float64, bassOn bool, bassDB, speed, pitch float64, stretch Stretch) (*session, error) {
+func (p *Player) decode(ffmpeg, url string, at time.Duration, eq []float64, bassOn bool, bassDB float64, para []EQPoint, paraAfter bool, speed, pitch float64, stretch Stretch) (*session, error) {
 	cmd := exec.Command(ffmpeg, streamArgs(url, at, p.rangedHTTP)...) //nolint:noctx // the player ends ffmpeg itself when the stream is replaced or stopped
 	hideWindow(cmd)
 	pipe, writer, err := os.Pipe()
@@ -903,7 +948,7 @@ func (p *Player) decode(ffmpeg, url string, at time.Duration, eq []float64, bass
 	s := &session{
 		url: url, cmd: cmd, pipe: pipe, stderr: stderr, spool: spool,
 		offset: at, done: make(chan struct{}), quit: make(chan struct{}), eq: newEqualizer(eq),
-		bass: newBassBoost(bassOn, bassDB),
+		bass: newBassBoost(bassOn, bassDB), para: newParametric(para, paraAfter),
 	}
 	p.mu.Lock()
 	blend, comp := p.blend, p.comp
@@ -915,7 +960,7 @@ func (p *Player) decode(ffmpeg, url string, at time.Duration, eq []float64, bass
 	s.voices = newVoiceMix(spool, speed, pitch, stretch, blend)
 	s.voices.storeComp(comp)
 	s.rate = s.voices.main
-	s.comp = newCompReader(newEQReader(newBassReader(s.voices, s.bass), s.eq), comp, p.meters)
+	s.comp = newCompReader(newEQReader(newParamReader(newBassReader(newParamReader(s.voices, s.para, true), s.bass), s.para, false), s.eq), comp, p.meters)
 	s.fade = newFadeReader(s.comp, func() *session { return p.upcoming(s) })
 	s.source = newCountingReader(s.fade, func() io.Reader { return p.handoff(s) })
 	s.voices.onJump = func() {
@@ -1270,6 +1315,7 @@ type session struct {
 	source *countingReader
 	eq     *equalizer
 	bass   *bassBoost
+	para   *parametric
 	fade   *fadeReader
 	out    output
 	done   chan struct{}

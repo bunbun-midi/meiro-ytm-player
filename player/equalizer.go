@@ -53,13 +53,32 @@ func (e *equalizer) Set(gains []float64) {
 	e.target.Store(config)
 }
 
+// flatBiquads reports a bank that copies its input through.
+func flatBiquads(bands []biquad, gain float64) bool {
+	if gain != 1 {
+		return false
+	}
+	for _, band := range bands {
+		if band.b0 != 1 || band.b1 != 0 || band.b2 != 0 || band.a1 != 0 || band.a2 != 0 {
+			return false
+		}
+	}
+	return true
+}
+
 func peakingEQ(frequency, gainDB float64) biquad {
-	if gainDB == 0 {
+	return peakingAt(frequency, gainDB, 1.4)
+}
+
+// peakingAt is a peaking biquad at frequency with quality q. A zero gain,
+// or a quality that is not a positive number, copies the samples through.
+func peakingAt(frequency, gainDB, q float64) biquad {
+	if gainDB == 0 || q <= 0 || math.IsNaN(q) {
 		return biquad{b0: 1}
 	}
 	a := math.Pow(10, gainDB/40)
 	w := 2 * math.Pi * frequency / sampleRate
-	alpha := math.Sin(w) / (2 * 1.4)
+	alpha := math.Sin(w) / (2 * q)
 	cos := math.Cos(w)
 	a0 := 1 + alpha/a
 	return biquad{
@@ -108,6 +127,14 @@ func (r *eqReader) Read(out []byte) (int, error) {
 	if len(r.ready) > 0 {
 		return r.readReady(out)
 	}
+	// A flat bank that is not sliding to a new curve copies the samples
+	// straight through. The usual equaliser, with every band at 0 dB,
+	// never runs its biquads.
+	if r.remaining == 0 && len(r.pending) == 0 && r.config != nil && flatBiquads(r.coeffs[:], r.gain) {
+		if target := r.eq.target.Load(); target == r.config {
+			return r.reader.Read(out)
+		}
+	}
 	wanted := min(max(len(out)-len(out)%4, 4), len(r.scratch))
 	for len(r.pending) < wanted && r.readErr == nil {
 		need := min(wanted-len(r.pending)+3, len(r.scratch))
@@ -124,7 +151,11 @@ func (r *eqReader) Read(out []byte) (int, error) {
 	n -= n % 4
 	if n > 0 {
 		r.refreshTarget()
-		r.process(r.pending[:n])
+		// A flat equaliser is the usual state. Skipping it keeps ten
+		// biquads off the path to the device.
+		if r.remaining > 0 || !flatBiquads(r.coeffs[:], r.gain) {
+			r.process(r.pending[:n])
+		}
 	} else if r.readErr != nil {
 		n = min(len(r.pending), len(out))
 	}

@@ -51,6 +51,41 @@ func TestVolumeShortcuts(t *testing.T) {
 	}
 }
 
+func TestHeldVolumeAndSpeedShortcutsRepeat(t *testing.T) {
+	a := newTestApp(t)
+	a.setVolume(50)
+	a.settings.KeyRepeatMS = 50
+	a.settings.SpeedStep = 0.05
+	held := shortcutHeld
+	shortcutHeld = func(keymap.Binding) bool { return true }
+	t.Cleanup(func() { shortcutHeld = held })
+	tt := ui.NewTester(a.view, 1000, 700)
+	tt.Key(ui.Cmd|ui.Shift, ui.KeyI)
+	if a.volume != 55 {
+		t.Fatalf("first step %v", a.volume)
+	}
+	tt.Advance(150 * time.Millisecond)
+	if a.volume < 65 {
+		t.Fatalf("held volume stayed at %v", a.volume)
+	}
+	before := a.speedFor(a.current)
+	tt.Key(ui.Cmd|ui.Alt|ui.Shift, ui.KeyE)
+	if a.speedFor(a.current) != before+0.05 {
+		t.Fatalf("speed %v, from %v", a.speedFor(a.current), before)
+	}
+	tt.Advance(150 * time.Millisecond)
+	if a.speedFor(a.current) < before+0.15 {
+		t.Fatalf("held speed stayed at %v", a.speedFor(a.current))
+	}
+	shortcutHeld = func(keymap.Binding) bool { return false }
+	tt.Advance(100 * time.Millisecond)
+	stopped := a.speedFor(a.current)
+	tt.Advance(150 * time.Millisecond)
+	if a.speedFor(a.current) != stopped {
+		t.Fatalf("speed kept moving after the key was released: %v", a.speedFor(a.current))
+	}
+}
+
 func TestRecordingANewShortcut(t *testing.T) {
 	a := newTestApp(t)
 	a.router.Push("/settings")

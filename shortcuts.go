@@ -6,6 +6,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/elianiva/meiro/internal/keymap"
+	"github.com/elianiva/meiro/internal/settings"
 	"github.com/elianiva/meiro/m3"
 )
 
@@ -28,6 +29,11 @@ type keyboardState struct {
 	// hintDelay is how long the modifier is held before the overlay of
 	// shortcuts shows, so Ctrl+C does not flash it.
 	hintDelay time.Duration
+	// held is a volume or speed shortcut still down, and heldBinding is
+	// the key that is down. heldNext is when it steps again.
+	held        keymap.Action
+	heldBinding keymap.Binding
+	heldNext    time.Time
 }
 
 // hintDelay is how long Cmd or Ctrl is held before the shortcuts show.
@@ -96,19 +102,91 @@ func (a *app) resetShortcuts() {
 // that does not want them itself. They sleep while a new key is being
 // recorded in the settings, so pressing it does not also do what it did.
 func (a *app) shortcuts(c *ui.Context) {
-	if a.keyboard.recording != "" {
-		return
-	}
-	keys := a.keyMap()
-	for _, info := range keymap.Actions {
-		if info.Action == keymap.ClosePlayer && !a.nowPlaying.open {
-			continue // Escape is for whatever else is open until the player is
-		}
-		for _, b := range keys.Bindings(info.Action) {
-			if c.Shortcut(b.Modifiers(), b.Key) {
-				a.perform(info.Action)
+	var pressed keymap.Action
+	var binding keymap.Binding
+	if a.keyboard.recording == "" {
+		keys := a.keyMap()
+		for _, info := range keymap.Actions {
+			if info.Action == keymap.ClosePlayer && !a.nowPlaying.open {
+				continue // Escape is for whatever else is open until the player is
+			}
+			for _, b := range keys.Bindings(info.Action) {
+				if c.Shortcut(b.Modifiers(), b.Key) {
+					if shortcutRepeats(info.Action) {
+						pressed, binding = info.Action, b
+					} else {
+						a.perform(info.Action)
+					}
+				}
 			}
 		}
+	}
+	a.pumpShortcut(c, pressed, binding)
+}
+
+// shortcutRepeats reports whether holding the shortcut keeps doing it.
+func shortcutRepeats(action keymap.Action) bool {
+	switch action {
+	case keymap.VolumeUp, keymap.VolumeDown, keymap.SpeedDown, keymap.SpeedUp:
+		return true
+	default:
+		return false
+	}
+}
+
+// shortcutHeld reports whether binding is still physically down. Tests
+// replace it. A platform that cannot see the keys reports false, and the
+// shortcut then repeats only as the operating system repeats the key.
+var shortcutHeld = platformShortcutHeld
+
+// keyRepeatInterval is how long a held shortcut waits between steps.
+func (a *app) keyRepeatInterval() time.Duration {
+	return time.Duration(settings.ClampKeyRepeat(a.settings.KeyRepeatMS)) * time.Millisecond
+}
+
+// pumpShortcut steps a held volume or speed shortcut at the rate in
+// settings, and asks for the frame that steps it again. pressed is the
+// shortcut that went down this frame, or "" when none did.
+func (a *app) pumpShortcut(c *ui.Context, pressed keymap.Action, b keymap.Binding) {
+	now := c.Now()
+	if pressed != "" && a.keyboard.held != pressed {
+		a.keyboard.held = pressed
+		a.keyboard.heldBinding = b
+		a.perform(pressed)
+		a.keyboard.heldNext = now.Add(a.keyRepeatInterval())
+	} else if pressed == "" && a.keyboard.held != "" && !shortcutHeld(a.keyboard.heldBinding) {
+		a.keyboard.held = ""
+		return
+	}
+	if a.keyboard.held == "" {
+		return
+	}
+	if !now.Before(a.keyboard.heldNext) {
+		a.perform(a.keyboard.held)
+		a.keyboard.heldNext = now.Add(a.keyRepeatInterval())
+	}
+	wait := a.keyboard.heldNext.Sub(now)
+	if wait < 0 {
+		wait = 0
+	}
+	c.After(wait)
+}
+
+// globalShortcut runs a shortcut the system delivered while another app
+// was focused. A volume or speed shortcut keeps stepping while its key
+// stays down.
+func (a *app) globalShortcut(action keymap.Action) {
+	b, ok := a.keyMap().Primary(action)
+	if !ok || !shortcutRepeats(action) {
+		a.perform(action)
+		return
+	}
+	now := time.Now()
+	if a.keyboard.held != action {
+		a.keyboard.held = action
+		a.keyboard.heldBinding = b
+		a.perform(action)
+		a.keyboard.heldNext = now.Add(a.keyRepeatInterval())
 	}
 }
 
@@ -133,6 +211,13 @@ func (a *app) reserveSpaceForPlayback(shell ui.Element) {
 // volumeStep is how much a shortcut moves the volume.
 const volumeStep = 5
 
+// nudgeSpeed moves the current track's speed by one settings step.
+func (a *app) nudgeSpeed(dir float64) {
+	step := settings.ClampSpeedStep(a.settings.SpeedStep)
+	a.setSpeedFromSlider(a.speedFor(a.current) + dir*step)
+	a.saveSettings()
+}
+
 // perform does what an action means.
 func (a *app) perform(action keymap.Action) {
 	switch action {
@@ -148,6 +233,16 @@ func (a *app) perform(action keymap.Action) {
 	case keymap.VolumeDown:
 		a.setVolume(a.volume - volumeStep)
 		a.saveSettings()
+	case keymap.SpeedDown:
+		a.nudgeSpeed(-1)
+	case keymap.SpeedUp:
+		a.nudgeSpeed(1)
+	case keymap.DeckPlayPause:
+		a.deckToggle()
+	case keymap.DeckPrevious:
+		a.deckPrevious()
+	case keymap.DeckNext:
+		a.deckSkip(1)
 	case keymap.Mute:
 		a.toggleMute()
 		a.saveSettings()

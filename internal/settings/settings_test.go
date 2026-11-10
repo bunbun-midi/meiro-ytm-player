@@ -163,6 +163,22 @@ func TestParseRejectsAFileStillBeingWritten(t *testing.T) {
 	}
 }
 
+func TestClampKeyRepeatAndSpeedStep(t *testing.T) {
+	if ClampKeyRepeat(0) != DefaultKeyRepeat || ClampKeyRepeat(5) != MinKeyRepeat || ClampKeyRepeat(1000) != MaxKeyRepeat {
+		t.Fatalf("repeat %d %d %d", ClampKeyRepeat(0), ClampKeyRepeat(5), ClampKeyRepeat(1000))
+	}
+	if ClampSpeedStep(0) != DefaultSpeedStep || ClampSpeedStep(0.0001) != MinSpeedStep || ClampSpeedStep(2) != MaxSpeedStep {
+		t.Fatalf("step %v %v %v", ClampSpeedStep(0), ClampSpeedStep(0.0001), ClampSpeedStep(2))
+	}
+	got, err := Parse([]byte(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.KeyRepeatMS != DefaultKeyRepeat || got.SpeedStep != DefaultSpeedStep {
+		t.Fatalf("missing settings became %d and %v", got.KeyRepeatMS, got.SpeedStep)
+	}
+}
+
 func TestClampSpeedFineKeepsCtrlDragInRange(t *testing.T) {
 	for _, tc := range []struct{ in, want float64 }{
 		{0, DefaultSpeedFine},

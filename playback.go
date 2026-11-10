@@ -417,18 +417,37 @@ func (a *app) playVideoID(id string) {
 // pollInterval is how often the ticker looks at the player.
 const pollInterval = 250 * time.Millisecond
 
-// startTicker wakes the main thread while a track plays, or has just ended
-// or failed, so poll can move playback on. The view only describes the
-// state the polls leave behind.
+// startTicker wakes the main thread while either player is playing, or has
+// just ended or failed, so poll can move playback on. The view only
+// describes the state the polls leave behind. The deck has its own player;
+// watching only the main one left the deck's clock and its next track still.
 func (a *app) startTicker() {
-	failure := ""
+	mainFailure := ""
+	deckFailure := ""
 	a.every(pollInterval, func() {
 		now := a.player.Failure()
-		if a.player.Playing() || a.player.Ended() || now != failure {
-			failure = now
+		deckNow := ""
+		if a.deckPlayer != nil {
+			deckNow = a.deckPlayer.Failure()
+		}
+		if a.playbackDue(now != mainFailure, deckNow != deckFailure) {
+			mainFailure = now
+			deckFailure = deckNow
 			a.update(a.poll)
 		}
 	})
+}
+
+// playbackDue reports whether poll should run. mainChanged and deckChanged
+// are true when that player's failure text is new.
+func (a *app) playbackDue(mainChanged, deckChanged bool) bool {
+	if a.player != nil && (a.player.Playing() || a.player.Ended() || mainChanged) {
+		return true
+	}
+	if a.deckPlayer == nil {
+		return false
+	}
+	return a.deckPlayer.Playing() || a.deckPlayer.Ended() || deckChanged
 }
 
 // poll advances what playback depends on: the player's position, the next
@@ -675,7 +694,9 @@ func (a *app) setVolume(v float64) {
 	if a.volume > 0 {
 		a.muted = a.volume
 	}
-	a.player.SetVolume(playbackVolume(a.volume, a.loudness, a.loudnessOK && a.settings.NormalizeLoudness, a.settings.LogVolume))
+	if a.player != nil {
+		a.player.SetVolume(a.mainPlaybackVolume())
+	}
 	a.settings.Volume = a.volume
 	a.syncSystemMedia()
 }

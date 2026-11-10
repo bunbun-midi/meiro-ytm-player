@@ -54,6 +54,7 @@ func (a *app) streamAudio(item youtube.MusicItem, startAt time.Duration, changed
 	}
 	known, knownOK := a.loudnessMap.Get(item.VideoID)
 	volume, normalize, logarithmic := a.volume, a.settings.NormalizeLoudness, a.settings.LogVolume
+	mainGain, _ := deckCrossGains(a.deck.cross)
 	speed, pitch := a.speedFor(item), a.pitchFor(item)
 	streams := a.streams
 	local := a.downloaded(item.VideoID)
@@ -80,7 +81,7 @@ func (a *app) streamAudio(item youtube.MusicItem, startAt time.Duration, changed
 				fresh, freshOK = value, true
 			}
 		}
-		a.player.SetVolume(playbackVolume(volume, known.LoudnessDB, knownOK && normalize, logarithmic))
+		a.player.SetVolume(playbackVolume(volume, known.LoudnessDB, knownOK && normalize, logarithmic) * mainGain)
 		found, err := findAudio(ctx, streams, item, local, cache)
 		found.loudness, found.loudnessOK = fresh, freshOK
 		if err != nil || ctx.Err() != nil {

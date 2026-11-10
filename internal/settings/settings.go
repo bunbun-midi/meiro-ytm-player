@@ -138,6 +138,12 @@ type Settings struct {
 	// SpeedFine is how far a Ctrl-drag moves the speed slider compared with
 	// a normal drag. 0 means the default.
 	SpeedFine float64 `json:"speedFine,omitempty"`
+	// KeyRepeatMS is how often a held volume or speed shortcut repeats, in
+	// milliseconds. 0 means the default.
+	KeyRepeatMS int `json:"keyRepeatMS,omitempty"`
+	// SpeedStep is how much a speed shortcut moves the playback speed.
+	// 0 means the default.
+	SpeedStep float64 `json:"speedStep,omitempty"`
 	// GlobalKeys names shortcuts that keep working while another app is
 	// focused, by action ID. Missing means the shortcut stays inside Meiro.
 	GlobalKeys map[string]bool `json:"globalKeys,omitempty"`
@@ -183,17 +189,38 @@ type Settings struct {
 	// DeckSnapped keeps that playlist attached to the button cluster, so
 	// dragging the cluster carries the playlist with it. The positions are
 	// the top left of each window, in DIPs. Deck is the playlist.
-	DeckOpen       bool        `json:"deckOpen"`
-	DeckListOpen   bool        `json:"deckListOpen"`
-	DeckSnapped    bool        `json:"deckSnapped"`
-	DeckPlaced     bool        `json:"deckPlaced,omitempty"`
-	DeckListPlaced bool        `json:"deckListPlaced,omitempty"`
-	DeckX          float64     `json:"deckX,omitempty"`
-	DeckY          float64     `json:"deckY,omitempty"`
-	DeckListX      float64     `json:"deckListX,omitempty"`
-	DeckListY      float64     `json:"deckListY,omitempty"`
-	DeckSnapUnder  bool        `json:"deckSnapUnder,omitempty"`
-	Deck           []DeckTrack `json:"deck,omitempty"`
+	DeckOpen       bool    `json:"deckOpen"`
+	DeckListOpen   bool    `json:"deckListOpen"`
+	DeckSnapped    bool    `json:"deckSnapped"`
+	DeckPlaced     bool    `json:"deckPlaced,omitempty"`
+	DeckListPlaced bool    `json:"deckListPlaced,omitempty"`
+	DeckX          float64 `json:"deckX,omitempty"`
+	DeckY          float64 `json:"deckY,omitempty"`
+	DeckListX      float64 `json:"deckListX,omitempty"`
+	DeckListY      float64 `json:"deckListY,omitempty"`
+	// DeckLarge draws the cluster and playlist at 1.6×. DeckListW and
+	// DeckListH are that playlist's size before the scale. 0 keeps the
+	// default size.
+	DeckLarge     bool    `json:"deckLarge,omitempty"`
+	DeckListW     float64 `json:"deckListW,omitempty"`
+	DeckListH     float64 `json:"deckListH,omitempty"`
+	DeckSnapUnder bool    `json:"deckSnapUnder"`
+	// DeckSnapAbove keeps the playlist on top of the button cluster.
+	// DeckCrossfade is the mix between the main player and the deck: 0 is
+	// the main player alone, 1 is the deck alone, and 0.5 plays both at
+	// their own volumes. DeckValues draws the speed and pitch numbers
+	// under those sliders. DeckBassOn and DeckBassDB are the deck's own
+	// dynamic bass boost.
+	DeckSnapAbove bool        `json:"deckSnapAbove"`
+	DeckCrossfade float64     `json:"deckCrossfade"`
+	DeckValues    bool        `json:"deckValues,omitempty"`
+	DeckBassOn    bool        `json:"deckBass,omitempty"`
+	DeckBassDB    float64     `json:"deckBassDB"`
+	Deck          []DeckTrack `json:"deck,omitempty"`
+	// Parametric is the graphical equaliser. ParametricAfter puts it
+	// after the dynamic bass boost.
+	Parametric      []EQBand `json:"parametric,omitempty"`
+	ParametricAfter bool     `json:"parametricAfter"`
 	// TargetBPMOn sets the speed of each new track so the tempo at that
 	// speed matches TargetBPM. Off, the speed stays where it was left.
 	TargetBPMOn bool `json:"targetBPM,omitempty"`
@@ -226,6 +253,14 @@ type Settings struct {
 }
 
 // TrayMark names one of the menu bar icon styles.
+// EQBand is one peak of the parametric equaliser. Freq is hertz, Gain is
+// dB, and Q is the width, wider as Q gets smaller.
+type EQBand struct {
+	Freq float64 `json:"freq"`
+	Gain float64 `json:"gain"`
+	Q    float64 `json:"q"`
+}
+
 // DeckTrack is one song on the second player's playlist. File is set for
 // a track that lives on this computer. VideoID is set for a YouTube track.
 type DeckTrack struct {
@@ -251,13 +286,28 @@ func Defaults() Settings {
 	return Settings{
 		Seed: "#6750a4", Mode: "system", Volume: 70, AutoPlay: true, CacheSongs: audio.DefaultLimit, NotifyTrack: runtime.GOOS != "darwin", ShowTray: runtime.GOOS != "darwin", TrayMark: TrayMarkWordmark,
 		Zoom: DefaultZoom, ShowNotch: true, CrossfadeSeconds: DefaultCrossfade,
-		SpeedFine: DefaultSpeedFine, BassDB: 6, DownloadFormat: DownloadMP3,
+		SpeedFine: DefaultSpeedFine, KeyRepeatMS: DefaultKeyRepeat, SpeedStep: DefaultSpeedStep,
+		BassDB: 6, DownloadFormat: DownloadMP3,
 		OctaveSemitones: 12, Compressor: true, CompRatio: 20, CompAttack: 5, CompRelease: 50,
 		MeterLow:      MeterColor(MeterLowHue, MeterLowChroma, MeterLowTone),
 		MeterMid:      MeterColor(MeterMidHue, MeterMidChroma, MeterMidTone),
 		MeterHigh:     MeterColor(MeterHighHue, MeterHighChroma, MeterHighTone),
 		NoteDetection: false, Meters: true, MeterFPS: 30, BufferMS: 100,
-		DeckListOpen: true, DeckSnapped: true,
+		DeckListOpen: true, DeckSnapped: true, DeckSnapUnder: true,
+		DeckCrossfade: 0.5, DeckBassDB: 6, ParametricAfter: true,
+		Parametric: DefaultParametric(),
+	}
+}
+
+// DefaultParametric is the curve a new equaliser shows: five peaks with no
+// gain, spread from the bass to the top.
+func DefaultParametric() []EQBand {
+	return []EQBand{
+		{Freq: 60, Q: 1},
+		{Freq: 250, Q: 1},
+		{Freq: 1000, Q: 1},
+		{Freq: 4000, Q: 1},
+		{Freq: 12000, Q: 1},
 	}
 }
 
@@ -294,6 +344,20 @@ const (
 	DefaultSpeedFine = 0.25
 )
 
+// How often a held volume or speed shortcut repeats, in milliseconds.
+const (
+	MinKeyRepeat     = 20
+	MaxKeyRepeat     = 400
+	DefaultKeyRepeat = 60
+)
+
+// How much one press of a speed shortcut moves the playback speed.
+const (
+	MinSpeedStep     = 0.001
+	MaxSpeedStep     = 0.1
+	DefaultSpeedStep = 0.01
+)
+
 // ClampTargetBPM keeps a target tempo in beats per minute. Zero, a
 // negative value and a value that is not a number mean no target. Anything
 // else is kept between 1 and 999, to the nearest thousandth.
@@ -319,6 +383,27 @@ func ClampSpeedFine(factor float64) float64 {
 		return DefaultSpeedFine
 	}
 	return min(max(factor, MinSpeedFine), MaxSpeedFine)
+}
+
+// ClampKeyRepeat keeps a held-shortcut repeat between the ones the settings
+// offer, in milliseconds. Zero, the value of a file that has none, is the
+// default.
+func ClampKeyRepeat(ms int) int {
+	if ms <= 0 {
+		return DefaultKeyRepeat
+	}
+	return min(max(ms, MinKeyRepeat), MaxKeyRepeat)
+}
+
+// ClampSpeedStep keeps a speed-shortcut step between the ones the settings
+// offer. Zero, the value of a file that has none, is the default. The step
+// is kept to the nearest thousandth.
+func ClampSpeedStep(step float64) float64 {
+	if step <= 0 || math.IsNaN(step) {
+		return DefaultSpeedStep
+	}
+	step = math.Round(step*1000) / 1000
+	return min(max(step, MinSpeedStep), MaxSpeedStep)
 }
 
 // ClampCrossfade keeps a crossfade length between the ones the settings
@@ -526,7 +611,34 @@ func Parse(data []byte) (Settings, error) {
 		read.TimeStretch = ""
 	}
 	read.SpeedFine = ClampSpeedFine(read.SpeedFine)
+	read.KeyRepeatMS = ClampKeyRepeat(read.KeyRepeatMS)
+	read.SpeedStep = ClampSpeedStep(read.SpeedStep)
 	read.BassDB = ClampBassBoost(read.BassDB)
+	read.DeckBassDB = ClampBassBoost(read.DeckBassDB)
+	read.DeckCrossfade = min(max(read.DeckCrossfade, 0), 1)
+	read.DeckListW = clampDeckList(read.DeckListW, 160, 720)
+	read.DeckListH = clampDeckList(read.DeckListH, 96, 900)
+	if len(read.Parametric) == 0 {
+		read.Parametric = DefaultParametric()
+	}
+	if len(read.Parametric) > 8 {
+		read.Parametric = read.Parametric[:8]
+	}
+	for i := range read.Parametric {
+		band := &read.Parametric[i]
+		if band.Freq <= 0 || math.IsNaN(band.Freq) {
+			band.Freq = 1000
+		}
+		band.Freq = min(max(band.Freq, 20), 20000)
+		if math.IsNaN(band.Gain) {
+			band.Gain = 0
+		}
+		band.Gain = min(max(band.Gain, -12), 12)
+		if band.Q <= 0 || math.IsNaN(band.Q) {
+			band.Q = 1
+		}
+		band.Q = min(band.Q, 10)
+	}
 	read.DownloadFormat = NormalizeDownloadFormat(read.DownloadFormat)
 	read.TargetBPM = ClampTargetBPM(read.TargetBPM)
 	read.SideQueueWidth = ClampSideQueueWidth(read.SideQueueWidth)
@@ -624,6 +736,14 @@ func NormalizeDownloadFormat(format string) string {
 const MaxBassBoost = 15
 
 // ClampBassBoost keeps a bass-boost amount inside 0 to MaxBassBoost.
+// clampDeckList keeps a saved playlist size, and leaves 0 as the default.
+func clampDeckList(v, lo, hi float64) float64 {
+	if v == 0 || v != v {
+		return 0
+	}
+	return min(max(v, lo), hi)
+}
+
 func ClampBassBoost(db float64) float64 {
 	if db != db || db < 0 {
 		return 0
