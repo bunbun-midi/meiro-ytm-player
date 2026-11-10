@@ -29,6 +29,8 @@ type songOptions struct {
 	source      string
 	// compact fits queue rows in the tray mini player.
 	compact bool
+	// noArt keeps the tile and skips the picture.
+	noArt bool
 }
 
 // songKey identifies a row of a song in its list, for the element tree and
@@ -126,23 +128,27 @@ func (a *app) songRow(c *ui.Context, item youtube.MusicItem, queue []youtube.Mus
 					}
 				})
 			} else {
-				a.art(c, item.Thumbnail, artPixels, artSize, artRadius(item, m3.Medium), func() {
-					if isSong && (playing || hovered) {
-						ui.Box(c).Fill().Attach(ui.AnchorTopLeft, ui.AnchorTopLeft).Radius(artRadius(item, m3.Medium)).Center().Background(sc.Scrim.Alpha(0.45)).PassThrough().Children(func() {
-							switch {
-							case playing && a.loading():
-								m3.LoadingIndicatorIn(c, iconSize, ui.RGB(255, 255, 255)).PassThrough()
-							case playing:
-								m3.Equalizer(c, 18, a.player.Playing(), ui.RGB(255, 255, 255)).PassThrough()
-							default:
-								ui.Icon(c, m3.IconPlay).FontSize(iconSize).TextColor(ui.RGB(255, 255, 255)).PassThrough()
-							}
-						})
-					}
-					if item.IsVideo() {
-						m3.VideoBadge(c, artSize)
-					}
-				})
+				if o.noArt {
+					m3.Art(c, nil, artSize, artRadius(item, m3.Medium))
+				} else {
+					a.art(c, item.Thumbnail, artPixels, artSize, artRadius(item, m3.Medium), func() {
+						if isSong && (playing || hovered) {
+							ui.Box(c).Fill().Attach(ui.AnchorTopLeft, ui.AnchorTopLeft).Radius(artRadius(item, m3.Medium)).Center().Background(sc.Scrim.Alpha(0.45)).PassThrough().Children(func() {
+								switch {
+								case playing && a.loading():
+									m3.LoadingIndicatorIn(c, iconSize, ui.RGB(255, 255, 255)).PassThrough()
+								case playing:
+									m3.Equalizer(c, 18, a.player.Playing(), ui.RGB(255, 255, 255)).PassThrough()
+								default:
+									ui.Icon(c, m3.IconPlay).FontSize(iconSize).TextColor(ui.RGB(255, 255, 255)).PassThrough()
+								}
+							})
+						}
+						if item.IsVideo() {
+							m3.VideoBadge(c, artSize)
+						}
+					})
+				}
 			}
 			ui.Column(c).Grow(1).MinWidth(0).Gap(0).PassThrough().Children(func() {
 				title := m3.Text(c, titleRole, item.Title).SingleLine().TextColor(titleColour).PassThrough()

@@ -92,7 +92,7 @@ func (a *app) rowView(c *ui.Context, rows []row, i int) {
 		if queue == nil {
 			queue = a.page.playable
 		}
-		a.songRow(c, r.item, queue, songOptions{number: r.number(), list: r.shelf, position: r.position, track: r.track, inset: true})
+		a.songRow(c, r.item, queue, songOptions{number: r.number(), list: r.shelf, position: r.position, track: r.track, inset: true, noArt: a.hideBrowseArt()})
 	case rowSimilar:
 		sc := m3.Of(c).Scheme
 		ui.Column(c).Padding(24, pageGutter, 4, pageGutter).Children(func() {
@@ -254,7 +254,7 @@ func (a *app) columnShelf(c *ui.Context, r row) {
 				group := r.items[start:min(start+4, len(r.items))]
 				ui.Column(c.Key(start)).Width(columnWidth).Shrink(0).Children(func() {
 					for i, item := range group {
-						a.songRow(c, item, r.queue, songOptions{list: r.shelf, position: start + i})
+						a.songRow(c, item, r.queue, songOptions{list: r.shelf, position: start + i, noArt: a.hideBrowseArt()})
 					}
 				})
 			}
@@ -309,6 +309,25 @@ func (a *app) art(c *ui.Context, url string, pixels int, size, radius float32, o
 	return m3.Art(c, a.thumbs.Bitmap(url, a.artPixels(pixels, size)), size, radius, overlays...)
 }
 
+// hideBrowseArt reports that Home and Explore should keep their tiles and
+// skip the pictures.
+func (a *app) hideBrowseArt() bool {
+	if a.settings.ShowArt {
+		return false
+	}
+	r, _ := a.route()
+	return r.id == routeHome || r.id == routeExplore
+}
+
+// pageArt is art for a Home or Explore tile. With Show Art off it draws the
+// placeholder and does not ask for the picture.
+func (a *app) pageArt(c *ui.Context, url string, pixels int, size, radius float32, overlays ...func()) ui.Element {
+	if a.hideBrowseArt() {
+		return m3.Art(c, nil, size, radius, overlays...)
+	}
+	return a.art(c, url, pixels, size, radius, overlays...)
+}
+
 // avatar is a person's picture on a disc of size points, rounded like art.
 func (a *app) avatar(c *ui.Context, name, url string, pixels int, size float32) {
 	m3.Avatar(c, name, a.thumbs.Bitmap(url, a.artPixels(pixels, size)), size)
@@ -354,7 +373,7 @@ func (a *app) card(c *ui.Context, item youtube.MusicItem, queue []youtube.MusicI
 	card.Children(func() {
 		radius := artRadius(item, m3.LargeIncreased)
 		opening := a.isOpening(key)
-		a.art(c, item.Thumbnail, 256, cardArt, radius, func() {
+		a.pageArt(c, item.Thumbnail, 256, cardArt, radius, func() {
 			if isNewPlaylist(item) {
 				// The tile has no artwork of its own: the plus covers the
 				// panel a missing one stands in with.

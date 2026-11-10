@@ -127,6 +127,8 @@ type app struct {
 	scrobble scrobbler
 	// keyboard is the shortcuts, and the recording of a new one.
 	keyboard keyboardState
+	// quickMenu is the compact menu in the caption, beside the playlist.
+	quickMenu bool
 	// openPath shows a file or folder in the system; tests replace it.
 	openPath func(path string) error
 	// pickSavePath asks where to save a file; tests replace it.

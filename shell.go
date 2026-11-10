@@ -171,13 +171,25 @@ func (a *app) sheet(c *ui.Context, bar ui.TitleBar) {
 	if bar.Right > 0 {
 		top = max(top, bar.Height)
 	}
-	ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(top).Background(tint).DragWindow()
+	if top >= 28 {
+		// The caption row holds the window buttons on the right. The quick
+		// menu sits at this pane's left edge, beside the playlist splitter,
+		// and the rest of the row still drags the window.
+		ui.Box(c).Absolute().Top(0).Left(0).Width(36).Height(top).Background(tint)
+		ui.Box(c).Absolute().Top(0).Left(36).Right(0).Height(top).Background(tint).DragWindow()
+	} else {
+		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(top).Background(tint).DragWindow()
+	}
 	ui.Box(c).Absolute().Top(0).Right(0).Bottom(0).Width(sheetInset).Background(tint)
 	ui.Box(c).Absolute().Bottom(0).Left(0).Right(0).Height(sheetInset).Background(tint)
 	ui.Box(c).Absolute().Top(0).Left(0).Size(sheetCorner, sheetCorner).Background(tint)
 	ui.Box(c).Absolute().Top(0).Right(0).Size(sheetCorner, sheetCorner).Background(tint)
 	ui.Box(c).Absolute().Bottom(0).Left(0).Size(sheetCorner, sheetCorner).Background(tint)
 	ui.Box(c).Absolute().Bottom(0).Right(0).Size(sheetCorner, sheetCorner).Background(tint)
+	if top >= 28 {
+		// After the corner fill, so the button takes the click.
+		a.quickOptions(c, top)
+	}
 	sheet := ui.Column(c.Key("sheet")).Absolute().Top(top).Left(0).Right(sheetInset).Bottom(sheetInset).
 		Radius(m3.ExtraLarge)
 	if !a.nowPlaying.open || a.nowPlaying.closing {
@@ -208,6 +220,32 @@ func (a *app) sheet(c *ui.Context, bar ui.TitleBar) {
 		}
 		a.nowPlaying.playerShown = false
 		a.sheetContents(c)
+	})
+}
+
+// quickOptions is the compact menu at the left of the caption row.
+func (a *app) quickOptions(c *ui.Context, top float32) {
+	sc := m3.Of(c).Scheme
+	const size float32 = 22
+	btn := ui.Box(c.Key("quick-options")).Absolute().Left(7).Top((top-size)/2).Size(size, size).
+		Radius(4).Background(sc.SurfaceContainerHigh).Cursor(ui.CursorPointer).
+		Label("Quick options").AlignItems(ui.Center).Justify(ui.Center)
+	btn.Children(func() {
+		ui.Icon(c, m3.IconArrowDown).FontSize(16).TextColor(sc.OnSurface)
+	})
+	if btn.Clicked() {
+		a.quickMenu = !a.quickMenu
+	}
+	m3.CompactMenu(c, btn, &a.quickMenu, 348, func() {
+		label := "Show Art (Turn Off For Performance) [ ]"
+		if a.settings.ShowArt {
+			label = "Show Art (Turn Off For Performance) [X]"
+		}
+		if m3.CompactMenuItem(c, label, nil).Clicked() {
+			a.settings.ShowArt = !a.settings.ShowArt
+			a.quickMenu = false
+			a.saveSettings()
+		}
 	})
 }
 

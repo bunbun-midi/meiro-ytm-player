@@ -6,6 +6,7 @@ A user opens the pages in the rail, follows an item into an album, playlist or a
 
 - `browse-pages` draws every route with its seeded content.
 - `browse-open` follows an item from Home into its page.
+- `browse-art` is the album art on Home and Explore. `Quick options`, at the left of the caption row beside the playlist, opens `Show Art (Turn Off For Performance) [X]`. Choosing it turns the pictures off and the entry reads `[ ]`. The tiles stay. An album page still loads its cover.
 - `browse-back` restores the scroll position of the page left.
 - `browse-album-cover` loads an album's own artwork when its header is nested in the primary tab, including navigation from the player's album credit.
 - `browse-new-route` covers a page added to `routes` in `routes.go`.

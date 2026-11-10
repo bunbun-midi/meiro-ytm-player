@@ -38,8 +38,8 @@ func TestAcceleratorUsesTheCrossPlatformModifier(t *testing.T) {
 	if got := (Binding{Cmd: true, Key: ui.KeyMinus}).Accelerator(); got != "CmdOrCtrl+-" {
 		t.Fatalf("got %q", got)
 	}
-	if !CanBeGlobal(PlayPause) || !CanBeGlobal(Mute) || CanBeGlobal(Search) {
-		t.Fatal("global shortcuts are the playback keys")
+	if !CanBeGlobal(PlayPause) || !CanBeGlobal(Mute) || !CanBeGlobal(Search) || !CanBeGlobal(BringForward) {
+		t.Fatal("every shortcut can be global")
 	}
 }
 

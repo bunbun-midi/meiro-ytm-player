@@ -275,6 +275,8 @@ func (a *app) perform(action keymap.Action) {
 		a.zoomBy(-1)
 	case keymap.ResetZoom:
 		a.resetZoom()
+	case keymap.BringForward:
+		a.desktop.bringToFront()
 	}
 }
 

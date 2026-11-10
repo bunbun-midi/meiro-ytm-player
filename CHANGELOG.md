@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Any shortcut can be global.** Settings → Keyboard gives every shortcut a Global switch. Bring Meiro forward starts as Ctrl+Alt+Shift+M and brings the window back.
+- **A quick options menu.** The button at the left of the caption, beside the playlist, has Show Art. Turning it off stops Home and Explore drawing their album art.
+
 - **Double-click a deck slider to reset it.** Speed returns to 1.00×, pitch returns to 0, and the crossfader returns to the middle.
 - **Deck playback shortcuts.** Deck play or pause is Ctrl+Shift+1, Deck previous is Ctrl+Shift+2, and Deck next is Ctrl+Shift+3.
 - **A larger deck.** The button to the left of the up triangle grows the deck to 1.6× and returns it to its usual size. The playlist can be resized from its right and bottom edges, and its width snaps to the deck's width.

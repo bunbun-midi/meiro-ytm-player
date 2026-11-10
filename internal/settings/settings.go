@@ -88,6 +88,9 @@ type Settings struct {
 	// ShowNotch prefers the compact player around a MacBook's camera housing;
 	// macOS uses the menu bar mini player when it is off or no notch is available.
 	ShowNotch bool `json:"showNotch"`
+	// ShowArt draws album art on Home and Explore. Off, those pages keep
+	// their tiles and skip the pictures.
+	ShowArt bool `json:"showArt"`
 	// TrayMark is the menu bar icon style on macOS and Linux.
 	TrayMark TrayMark `json:"trayMark"`
 	// DiscordPresence shares the current track with the running Discord client.
@@ -285,7 +288,7 @@ const (
 func Defaults() Settings {
 	return Settings{
 		Seed: "#6750a4", Mode: "system", Volume: 70, AutoPlay: true, CacheSongs: audio.DefaultLimit, NotifyTrack: runtime.GOOS != "darwin", ShowTray: runtime.GOOS != "darwin", TrayMark: TrayMarkWordmark,
-		Zoom: DefaultZoom, ShowNotch: true, CrossfadeSeconds: DefaultCrossfade,
+		Zoom: DefaultZoom, ShowNotch: true, ShowArt: true, CrossfadeSeconds: DefaultCrossfade,
 		SpeedFine: DefaultSpeedFine, KeyRepeatMS: DefaultKeyRepeat, SpeedStep: DefaultSpeedStep,
 		BassDB: 6, DownloadFormat: DownloadMP3,
 		OctaveSemitones: 12, Compressor: true, CompRatio: 20, CompAttack: 5, CompRelease: 50,

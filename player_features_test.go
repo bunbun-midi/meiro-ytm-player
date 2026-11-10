@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"net/http"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/elianiva/meiro/internal/artwork"
 	"github.com/elianiva/meiro/internal/bpm"
 	"github.com/elianiva/meiro/internal/history"
 	"github.com/elianiva/meiro/internal/playstate"
@@ -21,8 +24,8 @@ func TestGlobalShortcutCheckbox(t *testing.T) {
 	a.router.Push("/settings")
 	tt := ui.NewTester(a.view, 1000, 5400)
 	tt.Frame()
-	if tt.HasText("Global Shuffle") {
-		t.Fatal("shuffle offers a global shortcut")
+	if !tt.HasText("Global Shuffle") || !tt.HasText("Global Bring Meiro forward") {
+		t.Fatal("a shortcut is missing its global switch")
 	}
 	if err := tt.Click("Global Play or pause"); err != nil {
 		t.Fatal(err)
@@ -269,6 +272,94 @@ func TestTargetBPMSetsTheSpeedUntilTheSliderMoves(t *testing.T) {
 	if got := a.speedFor(a.current); got != 1.25 {
 		t.Fatalf("the next track plays at %v×, want 1.25×", got)
 	}
+}
+
+func TestBringMeiroForwardDoesNotLeaveHome(t *testing.T) {
+	a := newTestApp(t)
+	tt := ui.NewTester(a.view, 800, 600)
+	tt.Frame()
+	tt.Key(ui.Cmd|ui.Alt|ui.Shift, ui.KeyM)
+	if a.router.Path() != "/home" {
+		t.Fatalf("bring forward opened %s", a.router.Path())
+	}
+}
+
+func TestQuickOptionsSkipsHomeAndExploreArt(t *testing.T) {
+	a := newTestApp(t)
+	on := &countArt{}
+	a.thumbs.Close()
+	a.thumbs = artwork.New(&http.Client{Transport: on}, func() {})
+	a.router.Push("/home")
+	tt := ui.NewTester(a.view, 1200, 800)
+	tt.SetTitleBar(ui.TitleBar{Height: 32, Right: 140})
+	tt.Frame()
+	if !tt.HasText("Quick picks") {
+		t.Fatalf("home = %q", tt.Texts())
+	}
+	waitArt(t, on, true)
+	if err := tt.Click("Quick options"); err != nil {
+		t.Fatal(err)
+	}
+	if err := tt.Click("Show Art (Turn Off For Performance) [X]"); err != nil {
+		t.Fatalf("menu: %v texts %q", err, tt.Texts())
+	}
+	if a.settings.ShowArt {
+		t.Fatal("show art stayed on")
+	}
+	off := &countArt{}
+	a.thumbs.Close()
+	a.thumbs = artwork.New(&http.Client{Transport: off}, func() {})
+	a.router.Push("/home")
+	tt.Frame()
+	a.router.Push("/explore")
+	tt.Frame()
+	if !tt.HasText("Moods") || !tt.HasText("Night Drive") {
+		t.Fatalf("explore = %q", tt.Texts())
+	}
+	waitArt(t, off, false)
+	if err := tt.Click("Quick options"); err != nil {
+		t.Fatal(err)
+	}
+	if !tt.HasText("Show Art (Turn Off For Performance) [ ]") {
+		t.Fatalf("menu = %q", tt.Texts())
+	}
+	a.settings.ShowArt = true
+	again := &countArt{}
+	a.thumbs.Close()
+	a.thumbs = artwork.New(&http.Client{Transport: again}, func() {})
+	a.router.Push("/home")
+	tt.Frame()
+	if !tt.HasText("Ambient One") {
+		t.Fatalf("home = %q", tt.Texts())
+	}
+	waitArt(t, again, true)
+	a.router.Push("/album/MPREb_test")
+	tt.Frame()
+	if !tt.HasText("Album Track One") {
+		t.Fatalf("album = %q", tt.Texts())
+	}
+}
+
+type countArt struct{ n atomic.Int32 }
+
+func (c *countArt) RoundTrip(r *http.Request) (*http.Response, error) {
+	c.n.Add(1)
+	return noArtwork{}.RoundTrip(r)
+}
+
+func waitArt(t *testing.T, c *countArt, want bool) {
+	t.Helper()
+	deadline := time.Now().Add(time.Second)
+	for time.Now().Before(deadline) {
+		if (c.n.Load() > 0) == want {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if want {
+		t.Fatal("the page did not ask for a picture")
+	}
+	t.Fatalf("the page asked for %d pictures", c.n.Load())
 }
 
 func TestDownloadButtonSavesTheCurrentSong(t *testing.T) {

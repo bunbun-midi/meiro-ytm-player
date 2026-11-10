@@ -40,6 +40,7 @@ const (
 	ZoomIn        Action = "zoomIn"
 	ZoomOut       Action = "zoomOut"
 	ResetZoom     Action = "resetZoom"
+	BringForward  Action = "bringForward"
 )
 
 // Binding is a key with the modifiers held for it. Cmd is the platform's
@@ -108,6 +109,7 @@ var Actions = []Info{
 	{ZoomIn, "Zoom in", "Window", []Binding{cmd(ui.KeyEqual)}},
 	{ZoomOut, "Zoom out", "Window", []Binding{cmd(ui.KeyMinus)}},
 	{ResetZoom, "Actual size", "Window", []Binding{cmd(ui.Key0)}},
+	{BringForward, "Bring Meiro forward", "Window", []Binding{{Cmd: true, Mods: ui.Alt | ui.Shift, Key: ui.KeyM}}},
 }
 
 // Groups are the headings of Actions, in order.
@@ -386,16 +388,8 @@ func Parse(text string) (Binding, bool) {
 func Known(key ui.Key) bool { _, ok := nameByKey[key]; return ok }
 
 // CanBeGlobal reports whether the action can keep working while another
-// app is focused. The settings page offers that for the playback keys a
-// listener reaches for without looking.
-func CanBeGlobal(a Action) bool {
-	switch a {
-	case PlayPause, Previous, Next, VolumeUp, VolumeDown, Mute:
-		return true
-	default:
-		return false
-	}
-}
+// app is focused. Every shortcut can.
+func CanBeGlobal(Action) bool { return true }
 
 // Accelerator writes the binding the way a global shortcut is registered.
 // Cmd is CmdOrCtrl, so the same settings file is Control on Windows and

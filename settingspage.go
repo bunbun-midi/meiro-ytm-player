@@ -68,7 +68,7 @@ var settingsRows = []settingsRow{
 
 	{key: "h-system", heading: "System"},
 	{key: "desktop", search: "desktop linux notifications discord rich presence activity status tray icon wordmark o mark low key subtle notch macbook lyrics", card: (*app).desktopCard},
-	{key: "keyboard", search: "keyboard shortcuts keys global download the song slow down speed up volume deck play previous next", card: (*app).keyboardCard},
+	{key: "keyboard", search: "keyboard shortcuts keys global download the song slow down speed up volume deck play previous next bring meiro forward", card: (*app).keyboardCard},
 
 	{key: "h-data", heading: "Storage and privacy"},
 	{key: "cache", search: "storage cache playback downloads", card: (*app).playbackCacheCard},
